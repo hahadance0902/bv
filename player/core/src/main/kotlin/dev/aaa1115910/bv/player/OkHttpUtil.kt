@@ -47,6 +47,28 @@ object OkHttpUtil {
                 sslContext.socketFactory,
                 trustManagerFactory.trustManagers[0] as X509TrustManager
             )
+            .addInterceptor { chain ->
+                val original = chain.request()
+                val needsRange = original.header("Range") == null &&
+                    original.url.host.contains("bilivideo.com")
+                val request = if (needsRange) {
+                    original.newBuilder()
+                        .header("Range", "bytes=0-")
+                        .build()
+                } else {
+                    original
+                }
+                val response = chain.proceed(request)
+                if (response.code == 567 && request.header("Range") == null) {
+                    response.close()
+                    val retryRequest = request.newBuilder()
+                        .header("Range", "bytes=0-")
+                        .build()
+                    chain.proceed(retryRequest)
+                } else {
+                    response
+                }
+            }
             .build()
     }
 }

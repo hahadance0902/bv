@@ -24,6 +24,10 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        var keepSplashScreen = true
+        installSplashScreen().apply {
+            setKeepOnScreenCondition { keepSplashScreen }
+        }
         val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         val isTv = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
             packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
@@ -38,11 +42,6 @@ class MainActivity : ComponentActivity() {
                 finish()
                 return
             }
-        }
-
-        var keepSplashScreen = true
-        installSplashScreen().apply {
-            setKeepOnScreenCondition { keepSplashScreen }
         }
         super.onCreate(savedInstanceState)
 
