@@ -171,13 +171,13 @@ fun TimelinePerDay(
 
     val getWeekString: (Int) -> String = { dayOfWeek ->
         when (dayOfWeek) {
-            1 -> "周一"
-            2 -> "周二"
-            3 -> "周三"
-            4 -> "周四"
-            5 -> "周五"
-            6 -> "周六"
-            7 -> "周日"
+            1 -> "週一"
+            2 -> "週二"
+            3 -> "週三"
+            4 -> "週四"
+            5 -> "週五"
+            6 -> "週六"
+            7 -> "週日"
             else -> "未知"
         }
     }

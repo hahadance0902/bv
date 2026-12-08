@@ -103,7 +103,7 @@ fun VideosRow(
                             modifier = Modifier.fillMaxHeight(),
                             verticalArrangement = Arrangement.Center,
                         ) {
-                            Text(text = "显示更多")
+                            Text(text = "顯示更多")
                         }
                     }
                 }

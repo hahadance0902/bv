@@ -47,7 +47,7 @@ fun SeasonInfoButtons(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null
                     )
-                    Text(text = if (lastPlayedIndex == -1) "开始播放" else lastPlayedTitle)
+                    Text(text = if (lastPlayedIndex == -1) "開始播放" else lastPlayedTitle)
                 }
 
             }

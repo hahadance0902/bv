@@ -69,7 +69,7 @@ class VideoPlayRepository(
 
     private suspend fun getGuestVideoPlayUrlData(aid: Long, cid: Long): PlayUrlData {
         val first = runCatching {
-            BiliHttpApi.getVideoWbiPlayUrl(
+            BiliHttpApi.getVideoPlayUrl(
                 av = aid,
                 cid = cid,
                 fnval = 4048,
@@ -77,8 +77,6 @@ class VideoPlayRepository(
                 fnver = 0,
                 fourk = 1,
                 platform = "pc",
-                highQuality = 1,
-                isHtml5 = 1,
                 tryLook = 1,
                 dedeUserID = fakeDedeUserId,
                 buvid3 = authRepository.buvid3
@@ -100,13 +98,32 @@ class VideoPlayRepository(
                 platform = "pc",
                 highQuality = 1,
                 isHtml5 = 1,
+                tryLook = 1,
+                dedeUserID = fakeDedeUserId,
+                buvid3 = authRepository.buvid3
+            ).getResponseData()
+        }.getOrNull()
+
+        if (second != null && !second.isTrialOrLowQuality(80)) {
+            return second
+        }
+
+        val third = runCatching {
+            BiliHttpApi.getVideoPlayUrl(
+                av = aid,
+                cid = cid,
+                fnval = 4048,
+                qn = 80,
+                fnver = 0,
+                fourk = 1,
+                platform = "pc",
                 tryLook = null,
                 dedeUserID = fakeDedeUserId,
                 buvid3 = authRepository.buvid3
             ).getResponseData()
         }.getOrNull()
 
-        return pickBetterPlayUrlData(first, second)
+        return pickBetterPlayUrlData(first, second, third)
             ?: BiliHttpApi.getVideoPlayUrl(
                 av = aid,
                 cid = cid,

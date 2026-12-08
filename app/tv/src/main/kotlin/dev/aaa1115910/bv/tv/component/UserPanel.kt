@@ -112,7 +112,7 @@ fun UserPanel(
                             }
                             false
                         },
-                    title = "历史记录",
+                    title = "歷史紀錄",
                     icon = Icons.Rounded.History,
                     onClick = {
                         onGoHistory()
@@ -142,7 +142,7 @@ fun UserPanel(
                 UserPanelSmallItem(
                     modifier = Modifier
                         .width(buttonWidth),
-                    title = "现在不看",
+                    title = "稍後再看",
                     icon = Icons.Rounded.Schedule,
                     onClick = {
                         onGoLater()

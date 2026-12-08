@@ -131,9 +131,9 @@ interface TopNavItem {
 }
 
 enum class HomeTopNavItem(private val displayName: String) : TopNavItem {
-    Recommend("推荐"),
-    Popular("热门"),
-    Dynamics("动态");
+    Recommend("推薦"),
+    Popular("熱門"),
+    Dynamics("動態");
 
     override fun getDisplayName(context: Context): String {
         return displayName

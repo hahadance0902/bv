@@ -110,7 +110,7 @@ fun SoftKeyboard(
                         checked = enableSearchWithProxy,
                         onCheckedChange = { onEnableSearchWithProxyChange(it) },
                     )
-                    Text(text = "通过代理搜索")
+                    Text(text = "透過代理搜尋")
                 }
             }
         }

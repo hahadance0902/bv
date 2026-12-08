@@ -187,12 +187,12 @@ enum class DrawerItem(
     val displayName: String,
     val displayIcon: ImageVector
 ) {
-    User(displayName = "点击登录", displayIcon = Icons.Default.AccountCircle),
-    Search(displayName = "搜索", displayIcon = Icons.Default.Search),
-    Home(displayName = "首页", displayIcon = Icons.Default.Home),
+    User(displayName = "點擊登入", displayIcon = Icons.Default.AccountCircle),
+    Search(displayName = "搜尋", displayIcon = Icons.Default.Search),
+    Home(displayName = "首頁", displayIcon = Icons.Default.Home),
     UGC(displayName = "UGC", displayIcon = Icons.Default.OndemandVideo),
     PGC(displayName = "PGC", displayIcon = Icons.Default.Movie),
-    Settings(displayName = "设置", displayIcon = Icons.Default.Settings), ;
+    Settings(displayName = "設定", displayIcon = Icons.Default.Settings), ;
 }
 
 @Preview(device = "id:tv_1080p")

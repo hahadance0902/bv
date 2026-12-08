@@ -142,6 +142,8 @@ object BiliHttpApi {
                     host = endPoint
                     protocol = URLProtocol.HTTPS
                 }
+                header("Referer", "https://www.bilibili.com/")
+                header("Origin", "https://www.bilibili.com")
             }
         }.apply {
             encApiSign()
@@ -202,8 +204,10 @@ object BiliHttpApi {
         otype: String = "json",
         type: String = "",
         platform: String = "oc",
+        tryLook: Int? = null,
         sessData: String? = null,
-        dedeUserID: Long? = null
+        dedeUserID: Long? = null,
+        buvid3: String? = null
     ): BiliResponse<PlayUrlData> = client.get("/x/player/playurl") {
         require(av != null || bv != null) { "av and bv cannot be null at the same time" }
         parameter("avid", av)
@@ -217,7 +221,13 @@ object BiliHttpApi {
         parameter("otype", otype)
         parameter("type", type)
         parameter("platform", platform)
-        sessData?.let { header("Cookie", "SESSDATA=$sessData;DedeUserID=$dedeUserID") }
+        tryLook?.let { parameter("try_look", it) }
+        val cookies = buildList {
+            sessData?.takeIf { it.isNotBlank() }?.let { add("SESSDATA=$it") }
+            dedeUserID?.let { add("DedeUserID=$it") }
+            buvid3?.takeIf { it.isNotBlank() }?.let { add("buvid3=$it") }
+        }.joinToString(";")
+        if (cookies.isNotEmpty()) header("Cookie", cookies)
         header("referer", "https://www.bilibili.com")
     }.body()
 

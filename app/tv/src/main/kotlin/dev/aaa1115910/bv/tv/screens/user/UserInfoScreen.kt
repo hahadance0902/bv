@@ -217,7 +217,7 @@ fun UserInfoScreen(
                         preferApiType = Prefs.apiType
                     )
                 if (favoriteFolderMetadataList.isEmpty()) {
-                    "未找到收藏夹".toast(context)
+                    "找不到收藏夾".toast(context)
                     return@launch
                 }
                 defaultFolderId =
@@ -756,7 +756,7 @@ private fun FollowingAnimeVideosRow(
                         modifier = Modifier.fillMaxHeight(),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(text = "显示更多")
+                        Text(text = "顯示更多")
                     }
                 }
             }
