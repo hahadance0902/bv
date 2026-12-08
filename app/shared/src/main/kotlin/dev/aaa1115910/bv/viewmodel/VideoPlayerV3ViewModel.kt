@@ -313,8 +313,9 @@ class VideoPlayerV3ViewModel(
         }
 
         val supportedCodec = playData!!.codec
-        val codecList =
-            supportedCodec[currentQuality.code]!!.mapNotNull { VideoCodec.fromCodecString(it) }
+        val rawCodecs = supportedCodec[currentQuality.code]?.takeIf { it.isNotEmpty() }
+            ?: playData!!.dashVideos.filter { it.quality == currentQuality.code }.map { it.codecs }.distinct()
+        val codecList = rawCodecs.mapNotNull { VideoCodec.fromCodecString(it) }
 
         availableVideoCodec.swapListWithMainContext(codecList)
         logger.fInfo { "Video available codec: ${availableVideoCodec.toList()}" }
@@ -323,7 +324,7 @@ class VideoPlayerV3ViewModel(
         val currentVideoCodec = if (codecList.contains(Prefs.defaultVideoCodec)) {
             Prefs.defaultVideoCodec
         } else {
-            codecList.minByOrNull { it.ordinal }!!
+            codecList.minByOrNull { it.ordinal } ?: Prefs.defaultVideoCodec
         }
         withContext(Dispatchers.Main) {
             this@VideoPlayerV3ViewModel.currentVideoCodec = currentVideoCodec
@@ -359,13 +360,13 @@ class VideoPlayerV3ViewModel(
 
         val videoItem = playData!!.dashVideos.find {
             when (Prefs.apiType) {
-                ApiType.Web -> it.quality == qn && it.codecs!!.startsWith(codec.prefix)
+                ApiType.Web -> it.quality == qn && it.codecs.orEmpty().startsWith(codec.prefix)
                 ApiType.App -> {
                     if (playData!!.codec.isEmpty()) it.quality == qn
-                    else it.quality == qn && it.codecs!!.startsWith(codec.prefix)
+                    else it.quality == qn && it.codecs.orEmpty().startsWith(codec.prefix)
                 }
             }
-        }
+        } ?: playData!!.dashVideos.find { it.quality == qn }
         var videoUrl = videoItem?.baseUrl ?: playData!!.dashVideos.first().baseUrl
         val videoUrls = mutableListOf<String?>()
         videoUrls.add(videoItem?.baseUrl)

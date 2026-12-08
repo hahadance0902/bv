@@ -24,7 +24,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
-import kotlin.random.Random
 import bilibili.pgc.gateway.player.v2.PlayURLGrpcKt as PgcPlayURLGrpcKt
 
 @Single
@@ -51,7 +50,7 @@ class VideoPlayRepository(
         }.getOrNull()
 
 
-    private val fakeDedeUserId: Long by lazy { Random.nextLong(1L, 10_000_000_000L) }
+    private val fakeDedeUserId: Long = 10_000_000L
 
     private fun PlayUrlData.maxDashQuality(): Int =
         dash?.video?.maxOfOrNull { it.id } ?: 0

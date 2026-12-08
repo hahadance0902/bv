@@ -75,9 +75,11 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestRetry
+import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.client.plugins.plugin
 import io.ktor.client.request.forms.FormDataContent
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -87,18 +89,25 @@ import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
+import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 import io.ktor.http.URLProtocol
+import io.ktor.http.encodedPath
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.utils.io.InternalAPI
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromJsonElement
 import org.jsoup.nodes.Document
+import java.util.UUID
 import javax.xml.parsers.DocumentBuilderFactory
 
 @Suppress("SpellCheckingInspection")
@@ -116,11 +125,69 @@ object BiliHttpApi {
     var wbiSubKey: String? = null
     private var wbiLastRefreshDate = 0L
 
+    private var webBuvid3: String? = null
+    private var webBuvid4: String? = null
+    private var webBNut: String? = null
+    private val webCookieMutex = Mutex()
+
+    @Serializable
+    private data class SpiData(
+        @SerialName("b_3")
+        val b3: String = "",
+        @SerialName("b_4")
+        val b4: String = ""
+    )
+
     init {
         createClient()
         CoroutineScope(Dispatchers.IO).launch {
+            ensureWebCookies()
             updateWbi()
         }
+    }
+
+    private suspend fun ensureWebCookies() {
+        if (!webBuvid3.isNullOrBlank() && !webBuvid4.isNullOrBlank() && !webBNut.isNullOrBlank()) return
+        webCookieMutex.withLock {
+            if (!webBuvid3.isNullOrBlank() && !webBuvid4.isNullOrBlank() && !webBNut.isNullOrBlank()) return
+            runCatching {
+                val spi = client.get("/x/frontend/finger/spi").body<BiliResponse<SpiData>>().data
+                if (spi != null && spi.b3.isNotBlank()) {
+                    webBuvid3 = spi.b3
+                    webBuvid4 = spi.b4
+                }
+            }
+            if (webBuvid3.isNullOrBlank()) {
+                webBuvid3 = "${UUID.randomUUID().toString().uppercase()}infoc"
+            }
+            if (webBNut.isNullOrBlank()) {
+                webBNut = (System.currentTimeMillis() / 1000).toString()
+            }
+        }
+    }
+
+    private fun HttpClient.installWebCookies() = plugin(HttpSend).intercept { request ->
+        if (request.url.host == endPoint && !request.url.encodedPath.contains("/x/frontend/finger/spi")) {
+            ensureWebCookies()
+            val existingCookie = request.headers[HttpHeaders.Cookie].orEmpty()
+            val parts = existingCookie.split(";")
+                .map { it.trim() }
+                .filter {
+                    it.isNotEmpty() &&
+                        !it.startsWith("buvid3=") &&
+                        !it.startsWith("buvid4=") &&
+                        !it.startsWith("b_nut=")
+                }
+                .toMutableList()
+            webBuvid3?.takeIf { it.isNotBlank() }?.let { parts.add("buvid3=$it") }
+            webBuvid4?.takeIf { it.isNotBlank() }?.let { parts.add("buvid4=$it") }
+            webBNut?.takeIf { it.isNotBlank() }?.let { parts.add("b_nut=$it") }
+            if (parts.isNotEmpty()) {
+                request.headers.remove(HttpHeaders.Cookie)
+                request.header(HttpHeaders.Cookie, parts.joinToString("; "))
+            }
+        }
+        execute(request)
     }
 
     private fun createClient() {
@@ -147,6 +214,7 @@ object BiliHttpApi {
             }
         }.apply {
             encApiSign()
+            installWebCookies()
         }
     }
 
