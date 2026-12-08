@@ -92,14 +92,17 @@ class VideoPlayerV3Activity : ComponentActivity() {
 
     private fun initVideoPlayer() {
         dev.aaa1115910.bv.tv.activities.video.VideoPlayerV3Activity.Companion.logger.info { "Init video player: ${Prefs.playerType.name}" }
+        val useWebHeaders = Prefs.apiType == ApiType.Web || Prefs.accessToken.isEmpty()
         val options = VideoPlayerOptions(
-            userAgent = when (Prefs.apiType) {
-                ApiType.Web -> getString(R.string.video_player_user_agent_http)
-                ApiType.App -> getString(R.string.video_player_user_agent_client)
+            userAgent = if (useWebHeaders) {
+                getString(R.string.video_player_user_agent_http)
+            } else {
+                getString(R.string.video_player_user_agent_client)
             },
-            referer = when (Prefs.apiType) {
-                ApiType.Web -> getString(R.string.video_player_referer)
-                ApiType.App -> null
+            referer = if (useWebHeaders) {
+                getString(R.string.video_player_referer)
+            } else {
+                null
             },
             enableFfmpegAudioRenderer = Prefs.enableFfmpegAudioRenderer
         )

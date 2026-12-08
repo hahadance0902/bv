@@ -1,5 +1,10 @@
 package dev.aaa1115910.bv.mobile.activities
 
+import android.app.UiModeManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,6 +24,22 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        val uiModeManager = getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        val isTv = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+        if (isTv) {
+            val tvIntent = Intent().setClassName(
+                this,
+                "dev.aaa1115910.bv.tv.activities.MainActivity"
+            )
+            if (tvIntent.resolveActivity(packageManager) != null) {
+                super.onCreate(savedInstanceState)
+                startActivity(tvIntent)
+                finish()
+                return
+            }
+        }
+
         var keepSplashScreen = true
         installSplashScreen().apply {
             setKeepOnScreenCondition { keepSplashScreen }
