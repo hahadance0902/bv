@@ -314,7 +314,7 @@ class VideoPlayerV3ViewModel(
 
         val supportedCodec = playData!!.codec
         val rawCodecs = supportedCodec[currentQuality.code]?.takeIf { it.isNotEmpty() }
-            ?: playData!!.dashVideos.filter { it.quality == currentQuality.code }.map { it.codecs }.distinct()
+            ?: playData!!.dashVideos.filter { it.quality == currentQuality.code }.mapNotNull { it.codecs }.distinct()
         val codecList = rawCodecs.mapNotNull { VideoCodec.fromCodecString(it) }
 
         availableVideoCodec.swapListWithMainContext(codecList)
