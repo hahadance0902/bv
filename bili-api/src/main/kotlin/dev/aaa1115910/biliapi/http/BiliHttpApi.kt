@@ -218,6 +218,53 @@ object BiliHttpApi {
         parameter("type", type)
         parameter("platform", platform)
         sessData?.let { header("Cookie", "SESSDATA=$sessData;DedeUserID=$dedeUserID") }
+        header("referer", "https://www.bilibili.com")
+    }.body()
+
+    /**
+     * 获取视频流（WBI 签名，支持未登录 try_look 解锁更高清晰度）
+     */
+    suspend fun getVideoWbiPlayUrl(
+        av: Long? = null,
+        bv: String? = null,
+        cid: Long,
+        qn: Int? = null,
+        fnval: Int? = null,
+        fnver: Int? = null,
+        fourk: Int? = 0,
+        session: String? = null,
+        otype: String = "json",
+        type: String = "",
+        platform: String = "pc",
+        highQuality: Int? = null,
+        isHtml5: Int? = null,
+        tryLook: Int? = null,
+        sessData: String? = null,
+        dedeUserID: Long? = null,
+        buvid3: String? = null
+    ): BiliResponse<PlayUrlData> = client.get("/x/player/wbi/playurl") {
+        require(av != null || bv != null) { "av and bv cannot be null at the same time" }
+        av?.let { parameter("avid", it) }
+        bv?.let { parameter("bvid", it) }
+        parameter("cid", cid)
+        qn?.let { parameter("qn", it) }
+        fnval?.let { parameter("fnval", it) }
+        fnver?.let { parameter("fnver", it) }
+        fourk?.let { parameter("fourk", it) }
+        session?.let { parameter("session", it) }
+        parameter("otype", otype)
+        if (type.isNotEmpty()) parameter("type", type)
+        parameter("platform", platform)
+        highQuality?.let { parameter("high_quality", it) }
+        isHtml5?.let { parameter("is_html5", it) }
+        tryLook?.let { parameter("try_look", it) }
+        val cookies = buildList {
+            sessData?.takeIf { it.isNotBlank() }?.let { add("SESSDATA=$it") }
+            dedeUserID?.let { add("DedeUserID=$it") }
+            buvid3?.takeIf { it.isNotBlank() }?.let { add("buvid3=$it") }
+        }.joinToString(";")
+        if (cookies.isNotEmpty()) header("Cookie", cookies)
+        header("referer", "https://www.bilibili.com")
     }.body()
 
     /**
@@ -236,8 +283,10 @@ object BiliHttpApi {
         supportMultiAudio: Boolean? = null,
         drmTechType: Int? = null,
         fromClient: String? = null,
+        tryLook: Int? = null,
         sessData: String? = null,
-        dedeUserID: Long? = null
+        dedeUserID: Long? = null,
+        buvid3: String? = null
     ): BiliResponse<PlayUrlData> = client.get("/pgc/player/web/playurl") {
         require(av != null || bv != null) { "av and bv cannot be null at the same time" }
         require(epid != null || cid != null) { "epid and cid cannot be null at the same time" }
@@ -253,7 +302,13 @@ object BiliHttpApi {
         supportMultiAudio?.let { parameter("support_multi_audio", it) }
         drmTechType?.let { parameter("drm_tech_type", it) }
         fromClient?.let { parameter("from_client", it) }
-        sessData?.let { header("Cookie", "SESSDATA=$sessData;DedeUserID=$dedeUserID") }
+        tryLook?.let { parameter("try_look", it) }
+        val cookies = buildList {
+            sessData?.takeIf { it.isNotBlank() }?.let { add("SESSDATA=$it") }
+            dedeUserID?.let { add("DedeUserID=$it") }
+            buvid3?.takeIf { it.isNotBlank() }?.let { add("buvid3=$it") }
+        }.joinToString(";")
+        if (cookies.isNotEmpty()) header("Cookie", cookies)
         //必须得加上 referer 才能通过账号身份验证
         header("referer", "https://www.bilibili.com")
     }.body()
@@ -1368,7 +1423,9 @@ object BiliHttpApi {
      * 内含 wbi keys
      */
     suspend fun getWebInterfaceNav(): BiliResponse<NavResponseData> =
-        client.get("/x/web-interface/nav").body()
+        client.get("/x/web-interface/nav") {
+            header("referer", "https://www.bilibili.com")
+        }.body()
 
     /**
      * 更新 wbi keys

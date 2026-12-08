@@ -132,7 +132,7 @@ data class PlayData(
             val dolbyItem = playUrlData.dash?.dolby?.audio?.firstOrNull()
             val flacItem = playUrlData.dash?.flac?.audio
             val codec = playUrlData.supportFormats.associate {
-                it.quality to it.codecs!!
+                it.quality to (it.codecs ?: emptyList())
             }
             val needPay = playUrlData.isPreview == 1
 

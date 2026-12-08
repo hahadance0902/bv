@@ -222,7 +222,7 @@ private fun ConfirmDeleteDialog(
                     clearFiles()
                     onHideDialog()
                 }) {
-                    Text(text = "确定")
+                    Text(text = "確定")
                 }
             },
             dismissButton = {

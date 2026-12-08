@@ -132,12 +132,12 @@ fun PlayErrorTip(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "播放器正在抽风",
+                text = "播放器發生異常",
                 style = MaterialTheme.typography.titleLarge
             )
             Text(text = " _(:з」∠)_")
             Spacer(modifier = Modifier.height(12.dp))
-            Text(text = "错误信息：${exception.message}")
+            Text(text = "錯誤資訊：${exception.message}")
         }
     }
 }
@@ -178,7 +178,7 @@ fun PaidRequireTip(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "请先购买影片",
+                text = "請先購買影片",
                 style = MaterialTheme.typography.titleLarge
             )
             // TODO 使用颜文字显示影片价格

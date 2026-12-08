@@ -30,11 +30,11 @@ fun BackToHistoryTip(
     SkipTip(
         modifier = modifier,
         show = show,
-        text = "上次看到 $time 点击确认键跳转"
+        text = "上次看到 $time 點擊確認鍵跳轉"
     )
 }
 
-// TODO 跳过片头
+// TODO 跳過片頭
 @Composable
 fun SkipOpTip(
     modifier: Modifier = Modifier,
@@ -43,11 +43,11 @@ fun SkipOpTip(
     SkipTip(
         modifier = modifier,
         show = show,
-        text = "跳过片头"
+        text = "跳過片頭"
     )
 }
 
-// TODO 跳过片尾
+// TODO 跳過片尾
 @Composable
 fun SkipEdTip(
     modifier: Modifier = Modifier,
@@ -56,7 +56,7 @@ fun SkipEdTip(
     SkipTip(
         modifier = modifier,
         show = show,
-        text = "跳过片尾"
+        text = "跳過片尾"
     )
 }
 

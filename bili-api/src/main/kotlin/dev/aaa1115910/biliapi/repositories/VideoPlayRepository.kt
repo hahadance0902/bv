@@ -18,11 +18,13 @@ import dev.aaa1115910.biliapi.entity.video.VideoShot
 import dev.aaa1115910.biliapi.grpc.utils.handleGrpcException
 import dev.aaa1115910.biliapi.http.BiliHttpApi
 import dev.aaa1115910.biliapi.http.BiliHttpProxyApi
+import dev.aaa1115910.biliapi.http.entity.video.PlayUrlData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.Single
+import kotlin.random.Random
 import bilibili.pgc.gateway.player.v2.PlayURLGrpcKt as PgcPlayURLGrpcKt
 
 @Single
@@ -49,6 +51,122 @@ class VideoPlayRepository(
         }.getOrNull()
 
 
+    private val fakeDedeUserId: Long by lazy { Random.nextLong(1L, 10_000_000_000L) }
+
+    private fun PlayUrlData.maxDashQuality(): Int =
+        dash?.video?.maxOfOrNull { it.id } ?: 0
+
+    private fun PlayUrlData.isTrialOrLowQuality(targetQn: Int = 80): Boolean =
+        isPreview == 1 || dash?.video.isNullOrEmpty() || maxDashQuality() < targetQn
+
+    private fun pickBetterPlayUrlData(vararg candidates: PlayUrlData?): PlayUrlData? {
+        val playable = candidates.filterNotNull().filter { !it.dash?.video.isNullOrEmpty() }
+        if (playable.isEmpty()) return null
+        val nonPreview = playable.filter { it.isPreview != 1 }
+        val pool = nonPreview.ifEmpty { playable }
+        return pool.maxByOrNull { it.maxDashQuality() }
+    }
+
+    private suspend fun getGuestVideoPlayUrlData(aid: Long, cid: Long): PlayUrlData {
+        val first = runCatching {
+            BiliHttpApi.getVideoWbiPlayUrl(
+                av = aid,
+                cid = cid,
+                fnval = 4048,
+                qn = 80,
+                fnver = 0,
+                fourk = 1,
+                platform = "pc",
+                highQuality = 1,
+                isHtml5 = 1,
+                tryLook = 1,
+                dedeUserID = fakeDedeUserId,
+                buvid3 = authRepository.buvid3
+            ).getResponseData()
+        }.getOrNull()
+
+        if (first != null && !first.isTrialOrLowQuality(80)) {
+            return first
+        }
+
+        val second = runCatching {
+            BiliHttpApi.getVideoWbiPlayUrl(
+                av = aid,
+                cid = cid,
+                fnval = 4048,
+                qn = 80,
+                fnver = 0,
+                fourk = 1,
+                platform = "pc",
+                highQuality = 1,
+                isHtml5 = 1,
+                tryLook = null,
+                dedeUserID = fakeDedeUserId,
+                buvid3 = authRepository.buvid3
+            ).getResponseData()
+        }.getOrNull()
+
+        return pickBetterPlayUrlData(first, second)
+            ?: BiliHttpApi.getVideoPlayUrl(
+                av = aid,
+                cid = cid,
+                fnval = 4048,
+                qn = 127,
+                fnver = 0,
+                fourk = 1,
+                sessData = authRepository.sessionData,
+                dedeUserID = authRepository.mid
+            ).getResponseData()
+    }
+
+    private suspend fun getGuestPgcPlayUrlData(aid: Long?, cid: Long?, epid: Int): PlayUrlData {
+        val first = runCatching {
+            BiliHttpApi.getPgcVideoPlayUrl(
+                av = aid,
+                cid = cid,
+                epid = epid,
+                fnval = 4048,
+                qn = 80,
+                fnver = 0,
+                fourk = 1,
+                tryLook = 1,
+                dedeUserID = fakeDedeUserId,
+                buvid3 = authRepository.buvid3
+            ).getResponseData()
+        }.getOrNull()
+
+        if (first != null && !first.isTrialOrLowQuality(80)) {
+            return first
+        }
+
+        val second = runCatching {
+            BiliHttpApi.getPgcVideoPlayUrl(
+                av = aid,
+                cid = cid,
+                epid = epid,
+                fnval = 4048,
+                qn = 80,
+                fnver = 0,
+                fourk = 1,
+                tryLook = null,
+                dedeUserID = fakeDedeUserId,
+                buvid3 = authRepository.buvid3
+            ).getResponseData()
+        }.getOrNull()
+
+        return pickBetterPlayUrlData(first, second)
+            ?: BiliHttpApi.getPgcVideoPlayUrl(
+                av = aid,
+                cid = cid,
+                fnval = 4048,
+                qn = 127,
+                fnver = 0,
+                fourk = 1,
+                sessData = authRepository.sessionData,
+                dedeUserID = authRepository.mid
+            ).getResponseData()
+    }
+
     suspend fun getPlayData(
         aid: Long,
         cid: Long,
@@ -56,16 +174,20 @@ class VideoPlayRepository(
     ): PlayData {
         return when (preferApiType) {
             ApiType.Web -> {
-                val playUrlData = BiliHttpApi.getVideoPlayUrl(
-                    av = aid,
-                    cid = cid,
-                    fnval = 4048,
-                    qn = 127,
-                    fnver = 0,
-                    fourk = 1,
-                    sessData = authRepository.sessionData,
-                    dedeUserID = authRepository.mid
-                ).getResponseData()
+                val playUrlData = if (!authRepository.sessionData.isNullOrBlank()) {
+                    BiliHttpApi.getVideoPlayUrl(
+                        av = aid,
+                        cid = cid,
+                        fnval = 4048,
+                        qn = 127,
+                        fnver = 0,
+                        fourk = 1,
+                        sessData = authRepository.sessionData,
+                        dedeUserID = authRepository.mid
+                    ).getResponseData()
+                } else {
+                    getGuestVideoPlayUrlData(aid = aid, cid = cid)
+                }
                 PlayData.fromPlayUrlData(playUrlData)
             }
 
@@ -101,12 +223,26 @@ class VideoPlayRepository(
                             playUniteReply
                         }
                     }.awaitAll()
-                    val result = replies.map {
+                    val grpcResult = replies.map {
                         it?.let { PlayData.fromPlayViewUniteReply(it) }
-                    }.reduce { acc, playData ->
+                    }.reduceOrNull { acc, playData ->
                         acc?.let { playData?.let { acc + playData } ?: acc } ?: playData
-                    } ?: throw IllegalStateException("All codec types are failed to get play data")
-                    result
+                    }
+
+                    if (authRepository.accessToken.isNullOrBlank()) {
+                        val grpcMaxQn = grpcResult?.dashVideos?.maxOfOrNull { it.quality } ?: 0
+                        if (grpcMaxQn < 80) {
+                            val guestWebData = runCatching {
+                                PlayData.fromPlayUrlData(getGuestVideoPlayUrlData(aid = aid, cid = cid))
+                            }.getOrNull()
+                            val guestMaxQn = guestWebData?.dashVideos?.maxOfOrNull { it.quality } ?: 0
+                            if (guestMaxQn > grpcMaxQn) {
+                                return@withContext guestWebData!!
+                            }
+                        }
+                    }
+
+                    grpcResult ?: throw IllegalStateException("All codec types are failed to get play data")
                 }
             }
         }
@@ -135,8 +271,8 @@ class VideoPlayRepository(
                         fourk = 1,
                         sessData = authRepository.sessionData,
                         dedeUserID = authRepository.mid
-                    )
-                } else {
+                    ).getResponseData()
+                } else if (!authRepository.sessionData.isNullOrBlank()) {
                     BiliHttpApi.getPgcVideoPlayUrl(
                         av = aid,
                         cid = cid,
@@ -146,8 +282,10 @@ class VideoPlayRepository(
                         fourk = 1,
                         sessData = authRepository.sessionData,
                         dedeUserID = authRepository.mid
-                    )
-                }.getResponseData()
+                    ).getResponseData()
+                } else {
+                    getGuestPgcPlayUrlData(aid = aid, cid = cid, epid = epid)
+                }
 
                 PlayData.fromPlayUrlData(playUrlData)
             }
@@ -191,12 +329,26 @@ class VideoPlayRepository(
                             playReply
                         }
                     }.awaitAll()
-                    val result = replies.map {
+                    val grpcResult = replies.map {
                         it?.let { PlayData.fromPgcPlayViewReply(it) }
-                    }.reduce { acc, playData ->
+                    }.reduceOrNull { acc, playData ->
                         acc?.let { playData?.let { acc + playData } ?: acc } ?: playData
-                    } ?: throw IllegalStateException("All codec types are failed to get play data")
-                    result
+                    }
+
+                    if (!enableProxy && authRepository.accessToken.isNullOrBlank()) {
+                        val grpcMaxQn = grpcResult?.dashVideos?.maxOfOrNull { it.quality } ?: 0
+                        if (grpcMaxQn < 80) {
+                            val guestWebData = runCatching {
+                                PlayData.fromPlayUrlData(getGuestPgcPlayUrlData(aid = aid, cid = cid, epid = epid))
+                            }.getOrNull()
+                            val guestMaxQn = guestWebData?.dashVideos?.maxOfOrNull { it.quality } ?: 0
+                            if (guestMaxQn > grpcMaxQn) {
+                                return@withContext guestWebData!!
+                            }
+                        }
+                    }
+
+                    grpcResult ?: throw IllegalStateException("All codec types are failed to get play data")
                 }
             }
         }

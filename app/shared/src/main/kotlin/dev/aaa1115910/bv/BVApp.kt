@@ -70,6 +70,7 @@ class BVApp : Application() {
         initRepository()
         initProxy()
         instance = this
+        GamepadController.install(this)
         updateMigration()
         HttpServer.startServer()
         updateBlacklist()

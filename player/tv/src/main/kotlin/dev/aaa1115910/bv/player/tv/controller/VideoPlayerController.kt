@@ -147,7 +147,7 @@ fun VideoPlayerController(
             .onPreviewKeyEvent {
 
                 if (showClickableControllers) {
-                    if (listOf(Key.Back, Key.Menu).contains(it.key)) {
+                    if (listOf(Key.Back, Key.Menu, Key.ButtonB).contains(it.key)) {
                         if (it.type == KeyEventType.KeyUp) {
                             logger.fInfo { "[${it.key}] hide all controllers" }
                             showMenuController = false
@@ -165,7 +165,8 @@ fun VideoPlayerController(
                             Key.Back,
                             Key.Menu,
                             Key.DirectionDown,
-                            Key.DirectionUp
+                            Key.DirectionUp,
+                            Key.ButtonB
                         ).contains(it.key)
                     ) {
                         if (it.type != KeyEventType.KeyDown) showSeekController = false
@@ -175,7 +176,7 @@ fun VideoPlayerController(
                 }
 
                 when (it.key) {
-                    Key.DirectionCenter, Key.Enter, Key.Spacebar -> {
+                    Key.DirectionCenter, Key.Enter, Key.Spacebar, Key.ButtonA -> {
                         @Suppress("KotlinConstantConditions")
                         if (!showClickableControllers && videoPlayerStateData.showBackToHistory) {
                             if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
@@ -211,14 +212,14 @@ fun VideoPlayerController(
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.DirectionUp -> {
+                    Key.DirectionUp, Key.ButtonY -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         showListController = true
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.DirectionDown -> {
+                    Key.DirectionDown, Key.ButtonSelect -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         showInfo = !showInfo
@@ -232,7 +233,7 @@ fun VideoPlayerController(
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.Menu -> {
+                    Key.Menu, Key.ButtonX -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         showMenuController = !showMenuController
@@ -240,7 +241,7 @@ fun VideoPlayerController(
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.Back -> {
+                    Key.Back, Key.ButtonB -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
 
@@ -261,7 +262,7 @@ fun VideoPlayerController(
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.MediaPlayPause -> {
+                    Key.MediaPlayPause, Key.ButtonStart -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         if (videoPlayer.isPlaying) onPause() else onPlay()
@@ -282,14 +283,14 @@ fun VideoPlayerController(
                         return@onPreviewKeyEvent true
                     }
 
-                    Key.MediaFastForward -> {
+                    Key.MediaFastForward, Key.ButtonR1, Key.ButtonR2 -> {
                         if (it.type == KeyEventType.KeyUp) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         openSeekController()
                         onTimeForward()
                     }
 
-                    Key.MediaRewind -> {
+                    Key.MediaRewind, Key.ButtonL1, Key.ButtonL2 -> {
                         if (it.type == KeyEventType.KeyUp) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
                         openSeekController()

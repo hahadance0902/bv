@@ -147,7 +147,7 @@ fun DanmakuMenuList(
 
                 VideoPlayerDanmakuMenuItem.Mask -> RadioMenuList(
                     modifier = menuItemsModifier,
-                    items = listOf("关闭", "开启"),
+                    items = listOf("關閉", "開啟"),
                     selected = if (videoPlayerConfigData.currentDanmakuMask) 1 else 0,
                     onSelectedChanged = { onDanmakuMaskChange(it == 1) },
                     onFocusBackToParent = {

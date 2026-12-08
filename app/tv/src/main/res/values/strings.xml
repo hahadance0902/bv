@@ -1,26 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="title_activity_anime_timeline">番剧放送时间表</string>
-    <string name="title_activity_favorite">个人收藏</string>
-    <string name="title_activity_follow">已关注</string>
+    <string name="title_activity_anime_timeline">番劇放送時間表</string>
+    <string name="title_activity_favorite">個人收藏</string>
+    <string name="title_activity_follow">已追蹤</string>
     <string name="title_activity_following_season">正在追</string>
-    <string name="title_activity_history">历史记录</string>
-    <string name="title_activity_login">登录</string>
-    <string name="title_activity_logs">日志列表</string>
-    <string name="title_activity_media_codec">解码器信息</string>
+    <string name="title_activity_history">歷史紀錄</string>
+    <string name="title_activity_login">登入</string>
+    <string name="title_activity_logs">日誌清單</string>
+    <string name="title_activity_media_codec">解碼器資訊</string>
     <string name="title_activity_pgc_index">PGC 索引</string>
-    <string name="title_activity_remote_controller_panel_demo">遥控板按键演示</string>
-    <string name="title_activity_search_input">搜索输入</string>
-    <string name="title_activity_search_result">搜索结果</string>
-    <string name="title_activity_season_info">剧集信息</string>
-    <string name="title_activity_settings">设置</string>
-    <string name="title_activity_speed_test">网络测速</string>
-    <string name="title_activity_tag">视频标签</string>
-    <string name="title_activity_toview">现在不看</string>
-    <string name="title_activity_up_info">UP 投稿</string>
-    <string name="title_activity_user_info">用户信息</string>
-    <string name="title_activity_user_lock_settings">用户锁设置</string>
-    <string name="title_activity_user_switch">用户切换</string>
-    <string name="title_activity_video_info">视频信息</string>
-    <string name="title_activity_video_player_v3">视频播放</string>
+    <string name="title_activity_remote_controller_panel_demo">遙控器按鍵示範</string>
+    <string name="title_activity_search_input">搜尋輸入</string>
+    <string name="title_activity_search_result">搜尋結果</string>
+    <string name="title_activity_season_info">劇集資訊</string>
+    <string name="title_activity_settings">設定</string>
+    <string name="title_activity_speed_test">網路測速</string>
+    <string name="title_activity_tag">影片標籤</string>
+    <string name="title_activity_toview">稍後再看</string>
+    <string name="title_activity_up_info">UP 主投稿</string>
+    <string name="title_activity_user_info">使用者資訊</string>
+    <string name="title_activity_user_lock_settings">使用者鎖設定</string>
+    <string name="title_activity_user_switch">使用者切換</string>
+    <string name="title_activity_video_info">影片資訊</string>
+    <string name="title_activity_video_player_v3">影片播放</string>
 </resources>
