@@ -116,10 +116,10 @@ enum class MobileSettings(
     val title: String,
     val summary: String? = null
 ) {
-    Play(title = "播放设置", summary = "画质编码、音频、循环模式"),
-    About(title = "关于", summary = "一般不会有人点"),
-    Advance(title = "更多设置", summary = "接口"),
-    Debug(title = "调试", "瞅啥瞅");
+    Play(title = "播放設定", summary = "畫質編碼、音訊、循環模式"),
+    About(title = "關於", summary = "一般不會有人點"),
+    Advance(title = "更多設定", summary = "介面"),
+    Debug(title = "除錯", "瞅啥瞅");
 }
 
 private val PaneExpansionAnchors = listOf(

@@ -30,23 +30,23 @@ fun PlayContent(
         contentPadding = PaddingValues(horizontal = 18.dp)
     ) {
         preferenceGroups(
-            "画面" to {
+            "畫面" to {
                 radioPreference(
-                    title = "默认画质",
+                    title = "預設畫質",
                     prefReq = PrefKeys.prefDefaultQualityRequest,
                     values = Resolution.entries.associate { it.code to it.getDisplayName(context) }
                         .toSortedMap { a, b -> a.compareTo(b) }
                 )
                 radioPreference(
-                    title = "默认视频编码",
+                    title = "預設視訊編碼",
                     prefReq = PrefKeys.prefDefaultVideoCodecRequest,
                     values = VideoCodec.entries.associate { it.codecId to it.getDisplayName(context) }
                         .toSortedMap { a, b -> a.compareTo(b) }
                 )
             },
-            "音频" to {
+            "音訊" to {
                 radioPreference(
-                    title = "默认音频",
+                    title = "預設音訊",
                     prefReq = PrefKeys.prefDefaultAudioRequest,
                     values = Audio.entries.associate { it.code to it.getDisplayName(context) }
                         .toSortedMap { a, b -> a.compareTo(b) }

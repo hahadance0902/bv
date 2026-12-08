@@ -84,7 +84,7 @@ fun SearchInputContent(
                     verticalArrangement = Arrangement.spacedBy(32.dp)
                 ) {
                     Text(
-                        text = "搜索",
+                        text = "搜尋",
                         style = MaterialTheme.typography.displaySmall
                     )
 

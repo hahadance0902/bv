@@ -150,7 +150,7 @@ fun SearchContent(
             searchBarState = searchBarState,
             textFieldState = textFieldState,
             onSearch = onSearchKeyword,
-            placeholder = { Text(text = "在此处输入文字") },
+            placeholder = { Text(text = "在此處輸入文字") },
         )
     }
 
@@ -241,7 +241,7 @@ fun SearchBarResultContent(
             contentPadding = PaddingValues(12.dp)
         ) {
             preferenceGroups(
-                "历史记录" to {
+                "歷史紀錄" to {
                     if (keyword.isNotEmpty()) {
                         matchedHistory.take(10).map {
                             listItemPreference(
@@ -286,7 +286,7 @@ fun SearchBarResultContent(
                         }
                     }
                 },
-                "搜索建议" to {
+                "搜尋建議" to {
                     if (keyword.isNotEmpty()) {
                         suggestions.map {
                             listItemPreference(
@@ -357,7 +357,7 @@ private fun SearchBarResultCompatPreview() {
             searchBarState = rememberSearchBarState(),
             textFieldState = rememberTextFieldState(),
             onSearch = {},
-            placeholder = { Text(text = "在此处输入文字") },
+            placeholder = { Text(text = "在此處輸入文字") },
         )
     }
 
@@ -391,7 +391,7 @@ private fun SearchBarResultDockedPreview() {
             searchBarState = rememberSearchBarState(),
             textFieldState = rememberTextFieldState(),
             onSearch = {},
-            placeholder = { Text(text = "在此处输入文字") },
+            placeholder = { Text(text = "在此處輸入文字") },
         )
     }
 

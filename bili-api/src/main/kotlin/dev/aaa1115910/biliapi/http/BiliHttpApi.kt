@@ -167,24 +167,32 @@ object BiliHttpApi {
     }
 
     private fun HttpClient.installWebCookies() = plugin(HttpSend).intercept { request ->
-        if (request.url.host == endPoint && !request.url.encodedPath.contains("/x/frontend/finger/spi")) {
-            ensureWebCookies()
-            val existingCookie = request.headers[HttpHeaders.Cookie].orEmpty()
-            val parts = existingCookie.split(";")
-                .map { it.trim() }
-                .filter {
-                    it.isNotEmpty() &&
-                        !it.startsWith("buvid3=") &&
-                        !it.startsWith("buvid4=") &&
-                        !it.startsWith("b_nut=")
+        if (request.url.host == endPoint) {
+            if (!request.headers.contains(HttpHeaders.Referrer)) {
+                request.header(HttpHeaders.Referrer, "https://www.bilibili.com/")
+            }
+            if (!request.headers.contains(HttpHeaders.Origin)) {
+                request.header(HttpHeaders.Origin, "https://www.bilibili.com")
+            }
+            if (!request.url.encodedPath.contains("/x/frontend/finger/spi")) {
+                ensureWebCookies()
+                val existingCookie = request.headers[HttpHeaders.Cookie].orEmpty()
+                val parts = existingCookie.split(";")
+                    .map { it.trim() }
+                    .filter {
+                        it.isNotEmpty() &&
+                            !it.startsWith("buvid3=") &&
+                            !it.startsWith("buvid4=") &&
+                            !it.startsWith("b_nut=")
+                    }
+                    .toMutableList()
+                webBuvid3?.takeIf { it.isNotBlank() }?.let { parts.add("buvid3=$it") }
+                webBuvid4?.takeIf { it.isNotBlank() }?.let { parts.add("buvid4=$it") }
+                webBNut?.takeIf { it.isNotBlank() }?.let { parts.add("b_nut=$it") }
+                if (parts.isNotEmpty()) {
+                    request.headers.remove(HttpHeaders.Cookie)
+                    request.header(HttpHeaders.Cookie, parts.joinToString("; "))
                 }
-                .toMutableList()
-            webBuvid3?.takeIf { it.isNotBlank() }?.let { parts.add("buvid3=$it") }
-            webBuvid4?.takeIf { it.isNotBlank() }?.let { parts.add("buvid4=$it") }
-            webBNut?.takeIf { it.isNotBlank() }?.let { parts.add("b_nut=$it") }
-            if (parts.isNotEmpty()) {
-                request.headers.remove(HttpHeaders.Cookie)
-                request.header(HttpHeaders.Cookie, parts.joinToString("; "))
             }
         }
         execute(request)
@@ -209,8 +217,6 @@ object BiliHttpApi {
                     host = endPoint
                     protocol = URLProtocol.HTTPS
                 }
-                header("Referer", "https://www.bilibili.com/")
-                header("Origin", "https://www.bilibili.com")
             }
         }.apply {
             encApiSign()
@@ -1501,31 +1507,37 @@ object BiliHttpApi {
      * 内含 wbi keys
      */
     suspend fun getWebInterfaceNav(): BiliResponse<NavResponseData> =
-        client.get("/x/web-interface/nav") {
-            header("referer", "https://www.bilibili.com")
-        }.body()
+        client.get("/x/web-interface/nav").body()
+
+    private val wbiMutex = Mutex()
 
     /**
      * 更新 wbi keys
      */
     suspend fun updateWbi() {
-        val needToUpdate =
-            wbiImgKey == null || wbiSubKey == null || System.currentTimeMillis() - wbiLastRefreshDate < 2 * 60 * 60 * 1000L
-        if (!needToUpdate) {
-            println("Skip update wbi keys")
-            return
-        }
+        wbiMutex.withLock {
+            val needToUpdate =
+                wbiImgKey == null || wbiSubKey == null || System.currentTimeMillis() - wbiLastRefreshDate > 2 * 60 * 60 * 1000L
+            if (!needToUpdate) {
+                println("Skip update wbi keys")
+                return
+            }
 
-        println("Updating wbi keys...")
-        runCatching {
-            val wbiData = getWebInterfaceNav().data!!.wbiImg
-            wbiImgKey = wbiData.getImgKey()
-            wbiSubKey = wbiData.getSubKey()
-            wbiLastRefreshDate = System.currentTimeMillis()
-        }.onSuccess {
-            println("Update wbi data success")
-        }.onFailure {
-            println("Update wbi data failed: ${it.stackTraceToString()}")
+            println("Updating wbi keys...")
+            runCatching {
+                val wbiData = getWebInterfaceNav().data!!.wbiImg
+                wbiImgKey = wbiData.getImgKey()
+                wbiSubKey = wbiData.getSubKey()
+                wbiLastRefreshDate = System.currentTimeMillis()
+            }.onSuccess {
+                println("Update wbi data success")
+            }.onFailure {
+                println("Update wbi data failed: ${it.stackTraceToString()}")
+                if (wbiImgKey == null || wbiSubKey == null) {
+                    wbiImgKey = "7cd084941338484aae1ad9425b84077c"
+                    wbiSubKey = "4932caff0ff746eab6f01bf08b70ac45"
+                }
+            }
         }
     }
 

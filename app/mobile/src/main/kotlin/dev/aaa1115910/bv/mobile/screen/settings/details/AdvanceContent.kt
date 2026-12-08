@@ -27,7 +27,7 @@ fun AdvanceContent(
         preferenceGroups(
             null to {
                 radioPreference(
-                    title = "接口偏好",
+                    title = "介面偏好",
                     prefReq = PrefKeys.prefApiTypeRequest,
                     values = ApiType.entries.associate { it.ordinal to it.name }
                         .toSortedMap { a, b -> a.compareTo(b) }

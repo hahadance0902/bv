@@ -96,7 +96,7 @@ fun Replies(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "相关回复共 $repliesCount 条",
+                        text = "相關回覆共 $repliesCount 則",
                         style = MaterialTheme.typography.titleMedium
                     )
                     TextButton(onClick = {
@@ -110,8 +110,8 @@ fun Replies(
                     }) {
                         Text(
                             text = when (replySort) {
-                                CommentSort.Hot -> "按热度"
-                                CommentSort.Time -> "按时间"
+                                CommentSort.Hot -> "按熱度"
+                                CommentSort.Time -> "按時間"
                                 else -> ""
                             }
                         )
@@ -142,7 +142,7 @@ fun Replies(
                             .height(300.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "啥都没有")
+                        Text(text = "什麼都沒有")
                     }
                 }
             }

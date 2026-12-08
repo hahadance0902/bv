@@ -172,7 +172,7 @@ fun UserDialogContent(
                     ) {
                         ListItem(
                             modifier = Modifier.clickable { onAddUser() },
-                            headlineContent = { Text(text = "登录") },
+                            headlineContent = { Text(text = "登入") },
                             leadingContent = {
                                 Icon(
                                     imageVector = Icons.Outlined.PersonAdd,
@@ -232,7 +232,7 @@ fun UserDialogContent(
                                 }
                                 ListItem(
                                     modifier = Modifier.clickable { onAddUser() },
-                                    headlineContent = { Text(text = "添加其他账号") },
+                                    headlineContent = { Text(text = "新增其他帳號") },
                                     leadingContent = {
                                         Icon(
                                             modifier = Modifier
@@ -245,7 +245,7 @@ fun UserDialogContent(
                                 )
                                 ListItem(
                                     modifier = Modifier.clickable { onDeleteUser(currentUser) },
-                                    headlineContent = { Text(text = "移除此设备上的账号") },
+                                    headlineContent = { Text(text = "移除此裝置上的帳號") },
                                     leadingContent = {
                                         Icon(
                                             modifier = Modifier
@@ -273,7 +273,7 @@ fun UserDialogContent(
                         Column {
                             ListItem(
                                 modifier = Modifier.clickable { onOpenFollowingUser() },
-                                headlineContent = { Text(text = "我的关注") },
+                                headlineContent = { Text(text = "我的追蹤") },
                                 leadingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.SupervisorAccount,
@@ -283,7 +283,7 @@ fun UserDialogContent(
                             )
                             ListItem(
                                 modifier = Modifier.clickable { onOpenHistory() },
-                                headlineContent = { Text(text = "历史记录") },
+                                headlineContent = { Text(text = "歷史紀錄") },
                                 leadingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.History,
@@ -313,7 +313,7 @@ fun UserDialogContent(
                             )
                             ListItem(
                                 modifier = Modifier.clickable { onOpenToView() },
-                                headlineContent = { Text(text = "稍后再看") },
+                                headlineContent = { Text(text = "稍後再看") },
                                 leadingContent = {
                                     Icon(
                                         imageVector = Icons.Rounded.SupervisorAccount,
@@ -327,7 +327,7 @@ fun UserDialogContent(
 
                 ListItem(
                     modifier = Modifier.clickable { onOpenSettings() },
-                    headlineContent = { Text(text = "设置") },
+                    headlineContent = { Text(text = "設定") },
                     leadingContent = {
                         Icon(
                             imageVector = Icons.Rounded.Settings,

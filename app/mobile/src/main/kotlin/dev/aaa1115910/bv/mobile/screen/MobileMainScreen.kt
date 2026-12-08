@@ -597,11 +597,11 @@ fun rememberMobileMainScreenState(
 }
 
 enum class MobileMainScreenNav(val displayName: String, val icon: ImageVector) {
-    Home("首页", Icons.Rounded.Home),
-    Zone("分区", Icons.AutoMirrored.Rounded.Segment),
-    Search("搜索", Icons.Rounded.Search),
-    Dynamic("动态", Icons.Rounded.FiberNew),
-    Setting("设置", Icons.Rounded.Settings), ;
+    Home("首頁", Icons.Rounded.Home),
+    Zone("分區", Icons.AutoMirrored.Rounded.Segment),
+    Search("搜尋", Icons.Rounded.Search),
+    Dynamic("動態", Icons.Rounded.FiberNew),
+    Setting("設定", Icons.Rounded.Settings), ;
 
     companion object {
         fun fromName(name: String) = entries.firstOrNull { it.name == name } ?: Home

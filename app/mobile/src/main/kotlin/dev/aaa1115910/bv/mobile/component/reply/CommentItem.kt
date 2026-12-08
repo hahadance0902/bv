@@ -206,14 +206,14 @@ private fun CommentText(
             if (maxLinesValue == maxLines) {
                 Text(
                     modifier = Modifier.clickable { maxLinesValue = 999 },
-                    text = "展开",
+                    text = "展開",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
             } else {
                 Text(
                     modifier = Modifier.clickable { maxLinesValue = 6 },
-                    text = "收起",
+                    text = "收合",
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
                 )
@@ -389,7 +389,7 @@ fun CommentReplies(
             }
             if (repliesCount > replies.size) {
                 Text(
-                    text = "共 $repliesCount 条回复",
+                    text = "共 $repliesCount 則回覆",
                     style = MaterialTheme.typography.bodySmall
                 )
             }

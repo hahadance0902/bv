@@ -395,7 +395,7 @@ fun VideoPlayerScreen(
                         )
                     }
                 }
-                val titles = listOf("简介", "评论")
+                val titles = listOf("簡介", "評論")
                 val pagerState = rememberPagerState(
                     initialPage = 0,
                     initialPageOffsetFraction = 0f,
@@ -859,8 +859,8 @@ fun VideoComments(
                 ) {
                     Text(
                         text = when (commentSort) {
-                            CommentSort.Hot -> "热门评论"
-                            CommentSort.Time -> "最新评论"
+                            CommentSort.Hot -> "熱門評論"
+                            CommentSort.Time -> "最新評論"
                             else -> ""
                         },
                         style = MaterialTheme.typography.titleMedium
@@ -876,8 +876,8 @@ fun VideoComments(
                     }) {
                         Text(
                             text = when (commentSort) {
-                                CommentSort.Hot -> "按热度"
-                                CommentSort.Time -> "按时间"
+                                CommentSort.Hot -> "按熱度"
+                                CommentSort.Time -> "按時間"
                                 else -> ""
                             }
                         )

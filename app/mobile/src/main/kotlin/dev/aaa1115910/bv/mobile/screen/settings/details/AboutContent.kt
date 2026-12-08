@@ -55,12 +55,12 @@ fun AboutContent(
 
         preferenceGroup {
             textPreference(
-                title = "当前版本",
+                title = "目前版本",
                 summary = "${BuildConfig.VERSION_NAME}.${BuildConfig.BUILD_TYPE}",
                 onClick = { showUpdateDialog = true }
             )
             textPreference(
-                title = "项目地址",
+                title = "專案位址",
                 summary = "https://github.com/aaa1115910/bv",
                 onClick = {
                     val url = "https://github.com/aaa1115910/bv"

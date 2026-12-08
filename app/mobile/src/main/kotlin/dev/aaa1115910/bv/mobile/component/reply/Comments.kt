@@ -93,8 +93,8 @@ fun Comments(
                 ) {
                     Text(
                         text = when (commentSort) {
-                            CommentSort.Hot -> "热门评论"
-                            CommentSort.Time -> "最新评论"
+                            CommentSort.Hot -> "熱門評論"
+                            CommentSort.Time -> "最新評論"
                             else -> ""
                         },
                         style = MaterialTheme.typography.titleMedium
@@ -110,8 +110,8 @@ fun Comments(
                     }) {
                         Text(
                             text = when (commentSort) {
-                                CommentSort.Hot -> "按热度"
-                                CommentSort.Time -> "按时间"
+                                CommentSort.Hot -> "按熱度"
+                                CommentSort.Time -> "按時間"
                                 else -> ""
                             }
                         )
@@ -140,7 +140,7 @@ fun Comments(
                             .height(300.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(text = "啥都没有")
+                        Text(text = "什麼都沒有")
                     }
                 }
             }

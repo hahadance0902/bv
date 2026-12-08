@@ -150,7 +150,7 @@ fun VideoPlayerPages(
             }
         } else if (pages.size > 1) {
             VideoPlayerPagesRow(
-                //title = "视频分 P",
+                //title = "影片分 P",
                 pages = pages,
                 onClickMore = { openBottomSheet = !openBottomSheet },
                 onClickPage = onClickPage,
@@ -439,11 +439,11 @@ private fun VideoPlayerPartSheetContent(
                 title = {
                     Text(
                         text = if (pgcSections.isNotEmpty()) {
-                            "视频选集"
+                            "影片選集"
                         } else if (ugcSeason != null) {
-                            "视频选集"
+                            "影片選集"
                         } else {
-                            "视频分 P"
+                            "影片分 P"
                         },
                     )
                 },
