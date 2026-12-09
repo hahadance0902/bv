@@ -33,9 +33,13 @@ import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Text
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.bv.repository.LocalLibraryRepository
 import dev.aaa1115910.bv.repository.PlaylistVideoItem
+import dev.aaa1115910.bv.tv.activities.video.UpInfoActivity
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.toast
+import org.koin.compose.koinInject
 
 @Composable
 fun VideoPlaylistMenuHost(
@@ -45,10 +49,17 @@ fun VideoPlaylistMenuHost(
     onRemoveWatchHistory: (() -> Unit)? = null,
     directToChecklist: Boolean = false
 ) {
+    val context = LocalContext.current
+    val videoDetailRepository: VideoDetailRepository = koinInject()
+    val subscriptions by LocalLibraryRepository.subscriptionsFlow.collectAsState()
+
     var showChecklist by remember(showMenu, directToChecklist) {
         mutableStateOf(showMenu && directToChecklist)
     }
     var showCreateDialog by remember(showMenu) { mutableStateOf(false) }
+    var resolvedAuthor by remember(videoItem?.avid) {
+        mutableStateOf<Triple<Long, String, String>?>(null)
+    }
 
     LaunchedEffect(showMenu, directToChecklist) {
         if (showMenu && directToChecklist) {
@@ -59,7 +70,29 @@ fun VideoPlaylistMenuHost(
         }
     }
 
+    LaunchedEffect(showMenu, videoItem?.avid) {
+        val aid = videoItem?.avid ?: return@LaunchedEffect
+        if (showMenu && aid > 0L && resolvedAuthor == null) {
+            runCatching {
+                val detail = videoDetailRepository.getVideoDetail(
+                    aid = aid,
+                    preferApiType = Prefs.apiType
+                )
+                if (detail.author.mid > 0L) {
+                    resolvedAuthor = Triple(
+                        detail.author.mid,
+                        detail.author.name,
+                        detail.author.face
+                    )
+                }
+            }
+        }
+    }
+
     if (!showMenu || videoItem == null) return
+
+    val author = resolvedAuthor
+    val isSubscribed = author?.first?.let { mid -> subscriptions.any { it.mid == mid } } == true
 
     if (showCreateDialog) {
         CreatePlaylistDialog(
@@ -95,6 +128,26 @@ fun VideoPlaylistMenuHost(
             },
             onSelectCreatePlaylist = {
                 showCreateDialog = true
+            },
+            subscribeLabel = author?.let { (_, name, _) ->
+                if (isSubscribed) "取消訂閱頻道（$name）" else "訂閱頻道（$name）"
+            },
+            onToggleSubscribe = author?.let { (mid, name, face) ->
+                {
+                    val nowSubscribed = LocalLibraryRepository.toggleSubscribeChannel(
+                        mid = mid,
+                        name = name,
+                        face = face
+                    )
+                    (if (nowSubscribed) "已訂閱 $name" else "已取消訂閱 $name").toast(context)
+                    onDismiss()
+                }
+            },
+            onOpenChannel = author?.let { (mid, name, _) ->
+                {
+                    UpInfoActivity.actionStart(context, mid, name)
+                    onDismiss()
+                }
             }
         )
     }
@@ -106,7 +159,10 @@ fun VideoLongPressActionDialog(
     onDismiss: () -> Unit,
     onRemoveWatchHistory: (() -> Unit)? = null,
     onSelectAddRemovePlaylist: () -> Unit,
-    onSelectCreatePlaylist: (() -> Unit)? = null
+    onSelectCreatePlaylist: (() -> Unit)? = null,
+    subscribeLabel: String? = null,
+    onToggleSubscribe: (() -> Unit)? = null,
+    onOpenChannel: (() -> Unit)? = null
 ) {
     val neutralFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
@@ -158,6 +214,24 @@ fun VideoLongPressActionDialog(
                         onClick = onSelectCreatePlaylist,
                         headlineContent = {
                             Text(text = "建立新的播放清單")
+                        }
+                    )
+                }
+                if (subscribeLabel != null && onToggleSubscribe != null) {
+                    ListItem(
+                        selected = false,
+                        onClick = onToggleSubscribe,
+                        headlineContent = {
+                            Text(text = subscribeLabel)
+                        }
+                    )
+                }
+                if (onOpenChannel != null) {
+                    ListItem(
+                        selected = false,
+                        onClick = onOpenChannel,
+                        headlineContent = {
+                            Text(text = "開啟頻道")
                         }
                     )
                 }

@@ -22,16 +22,21 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.aaa1115910.biliapi.entity.ugc.UgcItem
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.bv.tv.component.LoadingTip
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
+import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.activities.video.VideoInfoActivity
 import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCard
 import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCardPlaceholder
 import dev.aaa1115910.bv.tv.screens.main.ugc.gridItems
+import dev.aaa1115910.bv.tv.util.playAidDirectly
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.viewmodel.home.RecommendViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun RecommendScreen(
@@ -42,6 +47,8 @@ fun RecommendScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val videoDetailRepository: VideoDetailRepository = koinInject()
+    val videoInfoRepository: VideoInfoRepository = koinInject()
     var currentFocusedIndex by remember { mutableIntStateOf(0) }
     val shouldLoadMore by remember {
         derivedStateOf {
@@ -51,7 +58,18 @@ fun RecommendScreen(
     }
 
     val onClickVideo: (UgcItem) -> Unit = { ugcItem ->
-        VideoInfoActivity.actionStart(context, ugcItem.aid)
+        if (Prefs.directPlayOnCardClick) {
+            scope.launch {
+                playAidDirectly(
+                    context = context,
+                    aid = ugcItem.aid,
+                    videoDetailRepository = videoDetailRepository,
+                    videoInfoRepository = videoInfoRepository
+                )
+            }
+        } else {
+            VideoInfoActivity.actionStart(context, ugcItem.aid)
+        }
     }
 
     //不能直接使用 LaunchedEffect(currentFocusedIndex)，会导致整个页面重组

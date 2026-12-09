@@ -61,6 +61,7 @@ import dev.aaa1115910.bv.tv.screens.main.DynamicsContent
 import dev.aaa1115910.bv.tv.screens.main.HomeContent
 import dev.aaa1115910.bv.tv.screens.main.PlaylistScreen
 import dev.aaa1115910.bv.tv.screens.main.PopularContent
+import dev.aaa1115910.bv.tv.screens.main.SubscriptionScreen
 import dev.aaa1115910.bv.tv.screens.main.WatchHistoryScreen
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.tv.screens.main.PgcContent
@@ -101,6 +102,7 @@ fun MainScreen(
     val searchFocusRequester = remember { FocusRequester() }
     val watchHistoryFocusRequester = remember { FocusRequester() }
     val playlistFocusRequester = remember { FocusRequester() }
+    val subscriptionsFocusRequester = remember { FocusRequester() }
     val drawerFocusRequester = remember { FocusRequester() }
     val ugcDrawerFocusRequesters = remember {
         DrawerItem.entries.filter { it.ugcType != null }.associateWith { FocusRequester() }
@@ -141,6 +143,7 @@ fun MainScreen(
                 DrawerItem.Dynamics -> dynamicsFocusRequester.requestFocus()
                 DrawerItem.WatchHistory -> watchHistoryFocusRequester.requestFocus()
                 DrawerItem.Playlist -> playlistFocusRequester.requestFocus()
+                DrawerItem.Subscriptions -> subscriptionsFocusRequester.requestFocus()
                 DrawerItem.UGC -> ugcFocusRequester.requestFocus()
                 DrawerItem.PGC -> pgcFocusRequester.requestFocus()
                 DrawerItem.Search -> searchFocusRequester.requestFocus()
@@ -245,6 +248,9 @@ fun MainScreen(
                             DrawerItem.Playlist -> PlaylistScreen(
                                 defaultFocusRequester = playlistFocusRequester,
                                 isActive = isActive
+                            )
+                            DrawerItem.Subscriptions -> SubscriptionScreen(
+                                defaultFocusRequester = subscriptionsFocusRequester
                             )
                             DrawerItem.UGC -> UgcContent(
                                 navFocusRequester = ugcFocusRequester,

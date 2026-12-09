@@ -8,6 +8,7 @@ import dev.aaa1115910.biliapi.util.AvBvConverter
 import dev.aaa1115910.bv.player.entity.VideoListPart
 import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.activities.video.SeasonInfoActivity
+import dev.aaa1115910.bv.tv.activities.video.VideoInfoActivity
 import dev.aaa1115910.bv.tv.activities.video.VideoPlayerV3Activity
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.toast
@@ -182,3 +183,57 @@ object IntentUrlUtil {
         }
     }
 }
+
+suspend fun playAidDirectly(
+    context: Context,
+    aid: Long,
+    videoDetailRepository: VideoDetailRepository,
+    videoInfoRepository: VideoInfoRepository
+) {
+    runCatching {
+        val detail = withContext(Dispatchers.IO) {
+            videoDetailRepository.getVideoDetail(
+                aid = aid,
+                preferApiType = Prefs.apiType
+            )
+        }
+        val targetPage = detail.pages.firstOrNull()
+        if (targetPage == null) {
+            withContext(Dispatchers.Main) {
+                VideoInfoActivity.actionStart(context = context, aid = aid)
+            }
+            return
+        }
+        val partVideoList = detail.pages.mapIndexed { index, videoPage ->
+            VideoListPart(
+                aid = detail.aid,
+                cid = videoPage.cid,
+                title = videoPage.title,
+                index = index
+            )
+        }
+        videoInfoRepository.videoList.clear()
+        videoInfoRepository.videoList.addAll(partVideoList)
+        videoInfoRepository.currentCover = detail.cover
+        videoInfoRepository.currentUpName = detail.author.name
+
+        withContext(Dispatchers.Main) {
+            VideoPlayerV3Activity.actionStart(
+                context = context,
+                aid = detail.aid,
+                cid = targetPage.cid,
+                title = detail.title,
+                partTitle = targetPage.title,
+                played = 0,
+                fromSeason = false,
+                playerIconIdle = detail.playerIcon?.idle ?: "",
+                playerIconMoving = detail.playerIcon?.moving ?: ""
+            )
+        }
+    }.onFailure {
+        withContext(Dispatchers.Main) {
+            VideoInfoActivity.actionStart(context = context, aid = aid)
+        }
+    }
+}
+

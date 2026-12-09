@@ -85,6 +85,14 @@ fun VideoCardData.toPlaylistVideoItem(): PlaylistVideoItem = PlaylistVideoItem(
 )
 
 @Serializable
+data class SubscribedChannel(
+    val mid: Long,
+    val name: String,
+    val face: String = "",
+    val subscribedAt: Long = System.currentTimeMillis()
+)
+
+@Serializable
 data class PlaylistGroup(
     val id: String = UUID.randomUUID().toString(),
     val name: String,
@@ -102,6 +110,7 @@ object LocalLibraryRepository {
 
     private const val WATCH_HISTORY_FILE = "watch_history.json"
     private const val PLAYLISTS_FILE = "playlists.json"
+    private const val SUBSCRIPTIONS_FILE = "subscriptions.json"
     private const val MAX_WATCH_HISTORY = 200
 
     private val lock = Any()
@@ -114,6 +123,9 @@ object LocalLibraryRepository {
 
     private val _playlistsFlow = MutableStateFlow<List<PlaylistGroup>>(emptyList())
     val playlistsFlow: StateFlow<List<PlaylistGroup>> = _playlistsFlow.asStateFlow()
+
+    private val _subscriptionsFlow = MutableStateFlow<List<SubscribedChannel>>(emptyList())
+    val subscriptionsFlow: StateFlow<List<SubscribedChannel>> = _subscriptionsFlow.asStateFlow()
 
     init {
         reloadFromDisk()
@@ -131,11 +143,13 @@ object LocalLibraryRepository {
             _watchHistoryFlow.value = history
             refreshProgressMap(history)
             _playlistsFlow.value = readPlaylistsFromDisk()
+            _subscriptionsFlow.value = readSubscriptionsFromDisk()
         }
     }
 
     private fun watchHistoryFile(): File = File(BVApp.context.filesDir, WATCH_HISTORY_FILE)
     private fun playlistsFile(): File = File(BVApp.context.filesDir, PLAYLISTS_FILE)
+    private fun subscriptionsFile(): File = File(BVApp.context.filesDir, SUBSCRIPTIONS_FILE)
 
     private fun readWatchHistoryFromDisk(): List<WatchHistoryItem> = runCatching {
         val file = watchHistoryFile()
@@ -296,6 +310,59 @@ object LocalLibraryRepository {
             val updated = _playlistsFlow.value.filterNot { it.id == groupId }
             _playlistsFlow.value = updated
             writePlaylistsToDisk(updated)
+        }
+    }
+
+    private fun readSubscriptionsFromDisk(): List<SubscribedChannel> = runCatching {
+        val file = subscriptionsFile()
+        if (!file.exists()) return emptyList()
+        json.decodeFromString<List<SubscribedChannel>>(file.readText())
+            .distinctBy { it.mid }
+    }.onFailure {
+        logger.warn(it) { "Failed to read subscriptions" }
+    }.getOrDefault(emptyList())
+
+    private fun writeSubscriptionsToDisk(items: List<SubscribedChannel>) {
+        runCatching {
+            subscriptionsFile().writeText(json.encodeToString(items))
+        }.onFailure {
+            logger.warn(it) { "Failed to write subscriptions" }
+        }
+    }
+
+    fun isSubscribed(mid: Long): Boolean = _subscriptionsFlow.value.any { it.mid == mid }
+
+    fun toggleSubscribeChannel(mid: Long, name: String, face: String = ""): Boolean {
+        if (mid <= 0L) return false
+        synchronized(lock) {
+            val current = _subscriptionsFlow.value.toMutableList()
+            val exists = current.any { it.mid == mid }
+            val subscribed = if (exists) {
+                current.removeAll { it.mid == mid }
+                false
+            } else {
+                current.add(
+                    0,
+                    SubscribedChannel(
+                        mid = mid,
+                        name = name.ifBlank { "頻道 $mid" },
+                        face = face,
+                        subscribedAt = System.currentTimeMillis()
+                    )
+                )
+                true
+            }
+            _subscriptionsFlow.value = current
+            writeSubscriptionsToDisk(current)
+            return subscribed
+        }
+    }
+
+    fun unsubscribeChannel(mid: Long) {
+        synchronized(lock) {
+            val updated = _subscriptionsFlow.value.filterNot { it.mid == mid }
+            _subscriptionsFlow.value = updated
+            writeSubscriptionsToDisk(updated)
         }
     }
 }

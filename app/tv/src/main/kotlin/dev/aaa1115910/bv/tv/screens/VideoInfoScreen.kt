@@ -7,9 +7,11 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +50,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,9 +94,11 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Glow
 import androidx.tv.material3.Icon
+import androidx.tv.material3.ListItem
 import androidx.tv.material3.LocalContentColor
 import androidx.tv.material3.LocalTextStyle
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.SuggestionChip
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -120,6 +125,7 @@ import dev.aaa1115910.bv.player.entity.VideoListItem
 import dev.aaa1115910.bv.player.entity.VideoListPart
 import dev.aaa1115910.bv.player.entity.VideoListUgcEpisode
 import dev.aaa1115910.bv.player.entity.VideoListUgcEpisodeTitle
+import dev.aaa1115910.bv.repository.LocalLibraryRepository
 import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.activities.video.SeasonInfoActivity
 import dev.aaa1115910.bv.tv.activities.video.TagActivity
@@ -876,14 +882,54 @@ fun VideoInfoData(
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    val context = LocalContext.current
+                    val subscriptions by LocalLibraryRepository.subscriptionsFlow.collectAsState()
+                    val isSubscribed = subscriptions.any { it.mid == videoDetail.author.mid }
+                    var showSubscribeDialog by remember { mutableStateOf(false) }
+
                     UpButton(
                         name = videoDetail.author.name,
                         followed = isFollowing,
                         showFollowButton = showFollowButton,
                         onClickUp = onClickUp,
+                        onLongClickUp = { showSubscribeDialog = true },
                         onAddFollow = onAddFollow,
                         onDelFollow = onDelFollow
                     )
+
+                    if (showSubscribeDialog && videoDetail.author.mid > 0L) {
+                        TvAlertDialog(
+                            onDismissRequest = { showSubscribeDialog = false },
+                            title = {
+                                Text(text = videoDetail.author.name)
+                            },
+                            text = {
+                                ListItem(
+                                    selected = false,
+                                    onClick = {
+                                        val nowSubscribed = LocalLibraryRepository.toggleSubscribeChannel(
+                                            mid = videoDetail.author.mid,
+                                            name = videoDetail.author.name,
+                                            face = videoDetail.author.face
+                                        )
+                                        (if (nowSubscribed) "已訂閱 ${videoDetail.author.name}" else "已取消訂閱 ${videoDetail.author.name}")
+                                            .toast(context)
+                                        showSubscribeDialog = false
+                                    },
+                                    headlineContent = {
+                                        Text(
+                                            text = if (isSubscribed) "取消訂閱頻道" else "訂閱頻道"
+                                        )
+                                    }
+                                )
+                            },
+                            confirmButton = {
+                                OutlinedButton(onClick = { showSubscribeDialog = false }) {
+                                    Text(text = "關閉")
+                                }
+                            }
+                        )
+                    }
                 }
             }
             Row(
@@ -917,6 +963,7 @@ fun VideoInfoData(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun UpButton(
     modifier: Modifier = Modifier,
@@ -924,6 +971,7 @@ private fun UpButton(
     followed: Boolean,
     showFollowButton: Boolean = false,
     onClickUp: () -> Unit,
+    onLongClickUp: (() -> Unit)? = null,
     onAddFollow: () -> Unit,
     onDelFollow: () -> Unit
 ) {
@@ -941,7 +989,10 @@ private fun UpButton(
                 .background(Color.White.copy(alpha = 0.2f))
                 .focusedBorder(MaterialTheme.shapes.small)
                 .padding(4.dp)
-                .clickable { onClickUp() },
+                .combinedClickable(
+                    onClick = onClickUp,
+                    onLongClick = onLongClickUp
+                ),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,10 +38,14 @@ import dev.aaa1115910.biliapi.entity.ugc.UgcItem
 import dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2
 import dev.aaa1115910.biliapi.entity.ugc.region.UgcFeedPage
 import dev.aaa1115910.biliapi.repositories.UgcRepository
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
+import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.activities.video.VideoInfoActivity
 import dev.aaa1115910.bv.tv.component.UgcCarousel
 import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCard
+import dev.aaa1115910.bv.tv.util.playAidDirectly
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.fInfo
 import dev.aaa1115910.bv.util.toast
 import dev.aaa1115910.bv.viewmodel.ugc.UgcViewModel
@@ -49,6 +54,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.koin.compose.koinInject
 
 val LocalUgcRefreshKey = compositionLocalOf { 0 }
 
@@ -62,6 +68,9 @@ fun UgcRegionScaffold(
     firstItemFocusRequester: FocusRequester? = null
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val videoDetailRepository: VideoDetailRepository = koinInject()
+    val videoInfoRepository: VideoInfoRepository = koinInject()
     val refreshKey = LocalUgcRefreshKey.current
     var currentFocusedIndex by remember { mutableIntStateOf(0) }
     val shouldLoadMore by remember {
@@ -99,10 +108,22 @@ fun UgcRegionScaffold(
                             .padding(32.dp, 0.dp),
                         data = ugcViewModel.carouselItems,
                         onClick = { item ->
-                            VideoInfoActivity.actionStart(
-                                context = context,
-                                aid = item.avid!!
-                            )
+                            val aid = item.avid ?: return@UgcCarousel
+                            if (Prefs.directPlayOnCardClick) {
+                                scope.launch {
+                                    playAidDirectly(
+                                        context = context,
+                                        aid = aid,
+                                        videoDetailRepository = videoDetailRepository,
+                                        videoInfoRepository = videoInfoRepository
+                                    )
+                                }
+                            } else {
+                                VideoInfoActivity.actionStart(
+                                    context = context,
+                                    aid = aid
+                                )
+                            }
                         }
                     )
                 }
@@ -146,7 +167,20 @@ fun UgcRegionScaffold(
                         upName = item.author,
                         time = item.duration * 1000L
                     ),
-                    onClick = { VideoInfoActivity.actionStart(context, item.aid) },
+                    onClick = {
+                        if (Prefs.directPlayOnCardClick) {
+                            scope.launch {
+                                playAidDirectly(
+                                    context = context,
+                                    aid = item.aid,
+                                    videoDetailRepository = videoDetailRepository,
+                                    videoInfoRepository = videoInfoRepository
+                                )
+                            }
+                        } else {
+                            VideoInfoActivity.actionStart(context, item.aid)
+                        }
+                    },
                     onFocus = { currentFocusedIndex = index }
                 )
             }

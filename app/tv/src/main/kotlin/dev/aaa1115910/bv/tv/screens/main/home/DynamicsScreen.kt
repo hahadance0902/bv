@@ -24,16 +24,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import dev.aaa1115910.biliapi.entity.user.DynamicVideo
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.bv.tv.component.LoadingTip
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
 import dev.aaa1115910.bv.entity.proxy.ProxyArea
+import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.activities.video.VideoInfoActivity
 import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCard
 import dev.aaa1115910.bv.tv.screens.main.ugc.gridItems
+import dev.aaa1115910.bv.tv.util.playAidDirectly
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.viewmodel.home.DynamicViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun DynamicsScreen(
@@ -44,17 +49,30 @@ fun DynamicsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val videoDetailRepository: VideoDetailRepository = koinInject()
+    val videoInfoRepository: VideoInfoRepository = koinInject()
     var currentFocusedIndex by remember { mutableIntStateOf(0) }
     val shouldLoadMore by remember {
         derivedStateOf { currentFocusedIndex + 24 > dynamicViewModel.dynamicVideoList.size }
     }
 
     val onClickVideo: (DynamicVideo) -> Unit = { dynamic ->
-        VideoInfoActivity.actionStart(
-            context = context,
-            aid = dynamic.aid,
-            proxyArea = ProxyArea.checkProxyArea(dynamic.title)
-        )
+        if (Prefs.directPlayOnCardClick) {
+            scope.launch {
+                playAidDirectly(
+                    context = context,
+                    aid = dynamic.aid,
+                    videoDetailRepository = videoDetailRepository,
+                    videoInfoRepository = videoInfoRepository
+                )
+            }
+        } else {
+            VideoInfoActivity.actionStart(
+                context = context,
+                aid = dynamic.aid,
+                proxyArea = ProxyArea.checkProxyArea(dynamic.title)
+            )
+        }
     }
 
     //不能直接使用 LaunchedEffect(currentFocusedIndex)，会导致整个页面重组

@@ -46,6 +46,7 @@ fun TvInterfaceSetting(
     val hideDrawerWhenContentFocused by Prefs.hideDrawerWhenContentFocusedFlow.collectAsState(Prefs.hideDrawerWhenContentFocused)
     val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
     val showSearchHotwords by Prefs.showSearchHotwordsFlow.collectAsState(Prefs.showSearchHotwords)
+    val directPlayOnCardClick by Prefs.directPlayOnCardClickFlow.collectAsState(Prefs.directPlayOnCardClick)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -85,6 +86,14 @@ fun TvInterfaceSetting(
                         supportText = "開啟後，左側工具列將固定維持展開，焦點在工具列與內容間切換時不播放展開縮小動畫",
                         checked = keepDrawerExpanded,
                         onCheckedChange = { Prefs.keepDrawerExpanded = it }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "點擊首頁 / UGC 縮圖直接播放",
+                        supportText = "開啟後，點擊首頁與 UGC 影片縮圖將直接進入播放畫面，不先開啟影片資訊頁面",
+                        checked = directPlayOnCardClick,
+                        onCheckedChange = { Prefs.directPlayOnCardClick = it }
                     )
                 }
                 item {
@@ -141,6 +150,7 @@ private fun DrawerVisibilityDialog(
     val showDynamics by Prefs.showDrawerDynamicsFlow.collectAsState(Prefs.showDrawerDynamics)
     val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(Prefs.showDrawerWatchHistory)
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(Prefs.showDrawerPlaylist)
+    val showSubscriptions by Prefs.showDrawerSubscriptionsFlow.collectAsState(Prefs.showDrawerSubscriptions)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(Prefs.showDrawerUgc)
     val showPgc by Prefs.showDrawerPgcFlow.collectAsState(Prefs.showDrawerPgc)
     val visibleUgcTypes by Prefs.visibleUgcDrawerTypesFlow.collectAsState(Prefs.visibleUgcDrawerTypes)
@@ -159,6 +169,7 @@ private fun DrawerVisibilityDialog(
         Triple("動態", showDynamics) { v: Boolean -> Prefs.showDrawerDynamics = v },
         Triple("觀看記錄", showWatchHistory) { v: Boolean -> Prefs.showDrawerWatchHistory = v },
         Triple("播放清單", showPlaylist) { v: Boolean -> Prefs.showDrawerPlaylist = v },
+        Triple("訂閱清單", showSubscriptions) { v: Boolean -> Prefs.showDrawerSubscriptions = v },
         Triple("UGC", showUgc) { v: Boolean -> Prefs.showDrawerUgc = v },
         Triple("PGC", showPgc) { v: Boolean -> Prefs.showDrawerPgc = v },
     )

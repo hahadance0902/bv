@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -94,6 +95,7 @@ fun DrawerContent(
     val showDynamics by Prefs.showDrawerDynamicsFlow.collectAsState(initial = Prefs.showDrawerDynamics)
     val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(initial = Prefs.showDrawerWatchHistory)
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(initial = Prefs.showDrawerPlaylist)
+    val showSubscriptions by Prefs.showDrawerSubscriptionsFlow.collectAsState(initial = Prefs.showDrawerSubscriptions)
     val showSearch by Prefs.showDrawerSearchFlow.collectAsState(initial = Prefs.showDrawerSearch)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(initial = Prefs.showDrawerUgc)
     val showPgc by Prefs.showDrawerPgcFlow.collectAsState(initial = Prefs.showDrawerPgc)
@@ -273,13 +275,21 @@ fun DrawerContent(
             DrawerItem.Dynamics.takeIf { showDynamics },
             DrawerItem.WatchHistory.takeIf { showWatchHistory },
             DrawerItem.Playlist.takeIf { showPlaylist },
+            DrawerItem.Subscriptions.takeIf { showSubscriptions },
             DrawerItem.UGC.takeIf { showUgc },
             DrawerItem.PGC.takeIf { showPgc },
         ) + DrawerItem.entries.filter { it.ugcType != null && it.ugcType.name in visibleUgcTypes }
+        val listState = rememberLazyListState()
+        LaunchedEffect(visibleItems.size, highlightedItem) {
+            if (highlightedItem == DrawerItem.Settings && visibleItems.isNotEmpty()) {
+                listState.scrollToItem(visibleItems.lastIndex)
+            }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier
-                .focusRequester(drawerFocusRequester)
-                .focusRestorer(centerFocusRequester),
+                .weight(1f)
+                .focusRequester(drawerFocusRequester),
             verticalArrangement = Arrangement.Center
         ) {
             itemsIndexed(visibleItems, key = { _, item -> item }) { index, item ->
@@ -323,6 +333,10 @@ fun DrawerContent(
         ListItem(
             modifier = Modifier
                 .focusRequester(itemFocusRequesters[DrawerItem.Settings]!!)
+                .focusProperties {
+                    up = visibleItems.lastOrNull()?.let { itemFocusRequesters[it] }
+                        ?: FocusRequester.Default
+                }
                 .onFocusChanged {
                     if (it.hasFocus) {
                         highlightedItem = DrawerItem.Settings
@@ -359,6 +373,7 @@ enum class DrawerItem(
     Dynamics(displayName = "動態", displayIcon = Icons.Default.Subscriptions),
     WatchHistory(displayName = "觀看記錄", displayIcon = Icons.Default.History),
     Playlist(displayName = "播放清單", displayIcon = Icons.AutoMirrored.Rounded.PlaylistPlay),
+    Subscriptions(displayName = "訂閱清單", displayIcon = Icons.Default.Subscriptions),
     UGC(displayName = "UGC", displayIcon = Icons.Default.OndemandVideo),
     PGC(displayName = "PGC", displayIcon = Icons.Default.Movie),
     UgcDouga("動畫", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Douga),

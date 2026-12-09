@@ -505,6 +505,26 @@ object Prefs {
     val visibleUgcDrawerTypesFlow: Flow<Set<String>>
         get() = dsm.getPreferenceFlow(PrefKeys.prefVisibleUgcDrawerTypesRequest)
             .map { raw -> raw.split(",").filter { it.isNotBlank() }.toSet() }
+
+    var showDrawerSubscriptions: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowDrawerSubscriptionsRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowDrawerSubscriptionsKey, value)
+        }
+    val showDrawerSubscriptionsFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerSubscriptionsRequest)
+
+    var directPlayOnCardClick: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefDirectPlayOnCardClickRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefDirectPlayOnCardClickKey, value)
+        }
+    val directPlayOnCardClickFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefDirectPlayOnCardClickRequest)
 }
 
 object PrefKeys {
@@ -571,6 +591,8 @@ object PrefKeys {
     val prefFallbackBackupCdnOn403Key = booleanPreferencesKey("fallback_backup_cdn_on_403")
     val prefUseConsistentUserAgentKey = booleanPreferencesKey("use_consistent_user_agent")
     val prefVisibleUgcDrawerTypesKey = stringPreferencesKey("tv_drawer_ugc_visible_types")
+    val prefShowDrawerSubscriptionsKey = booleanPreferencesKey("tv_show_drawer_subscriptions")
+    val prefDirectPlayOnCardClickKey = booleanPreferencesKey("tv_direct_play_on_card_click")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -649,4 +671,6 @@ object PrefKeys {
     val prefFallbackBackupCdnOn403Request = PreferenceRequest(prefFallbackBackupCdnOn403Key, true)
     val prefUseConsistentUserAgentRequest = PreferenceRequest(prefUseConsistentUserAgentKey, true)
     val prefVisibleUgcDrawerTypesRequest = PreferenceRequest(prefVisibleUgcDrawerTypesKey, "")
+    val prefShowDrawerSubscriptionsRequest = PreferenceRequest(prefShowDrawerSubscriptionsKey, true)
+    val prefDirectPlayOnCardClickRequest = PreferenceRequest(prefDirectPlayOnCardClickKey, false)
 }
