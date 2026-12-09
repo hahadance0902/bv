@@ -57,10 +57,12 @@ class RecommendViewModel(
         loading = true
         logger.fInfo { "Load more recommend videos" }
         runCatching {
-            val recommendData = recommendVideoRepository.getRecommendVideos(
-                page = nextPage,
-                preferApiType = Prefs.apiType
-            )
+            val recommendData = withContext(Dispatchers.IO) {
+                recommendVideoRepository.getRecommendVideos(
+                    page = nextPage,
+                    preferApiType = Prefs.apiType
+                )
+            }
             beforeAppendData()
             nextPage = recommendData.nextPage
             recommendVideoList.addAllWithMainContext(recommendData.items)

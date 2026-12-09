@@ -66,12 +66,14 @@ class DynamicViewModel(
         loadingVideo = true
         logger.fInfo { "Load more dynamic videos [apiType=${Prefs.apiType}, offset=$videoHistoryOffset, page=${currentVideoPage + 1}]" }
         runCatching {
-            val dynamicVideoData = userRepository.getDynamicVideos(
-                page = ++currentVideoPage,
-                offset = videoHistoryOffset ?: "",
-                updateBaseline = videoUpdateBaseline ?: "",
-                preferApiType = Prefs.apiType
-            )
+            val dynamicVideoData = withContext(Dispatchers.IO) {
+                userRepository.getDynamicVideos(
+                    page = ++currentVideoPage,
+                    offset = videoHistoryOffset ?: "",
+                    updateBaseline = videoUpdateBaseline ?: "",
+                    preferApiType = Prefs.apiType
+                )
+            }
             dynamicVideoList.addAllWithMainContext(dynamicVideoData.videos)
             videoHistoryOffset = dynamicVideoData.historyOffset
             videoUpdateBaseline = dynamicVideoData.updateBaseline

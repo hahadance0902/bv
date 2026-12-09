@@ -48,10 +48,12 @@ class PopularViewModel(
         loading = true
         logger.fInfo { "Load more popular videos" }
         runCatching {
-            val popularVideoData = recommendVideoRepository.getPopularVideos(
-                page = nextPage,
-                preferApiType = Prefs.apiType
-            )
+            val popularVideoData = withContext(Dispatchers.IO) {
+                recommendVideoRepository.getPopularVideos(
+                    page = nextPage,
+                    preferApiType = Prefs.apiType
+                )
+            }
             beforeAppendData()
             nextPage = popularVideoData.nextPage
             popularVideoList.addAllWithMainContext(popularVideoData.list)

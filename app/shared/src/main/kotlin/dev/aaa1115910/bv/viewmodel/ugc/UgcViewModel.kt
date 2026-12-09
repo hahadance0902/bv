@@ -56,14 +56,19 @@ abstract class UgcViewModel(
         updating = true
         logger.fInfo { "load ugc $ugcType region data" }
         runCatching {
-            val carouselData = ugcRepository.getCarousel(ugcType)
-            val data = ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
-            carouselItems.clear()
-            ugcItems.clear()
-            carouselItems.addAll(carouselData.items)
-            ugcItems.addAll(data.items)
-            nextPage = data.nextPage
-            showCarousel = carouselItems.isNotEmpty()
+            val (carouselData, data) = withContext(Dispatchers.IO) {
+                val carousel = ugcRepository.getCarousel(ugcType)
+                val feed = ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
+                carousel to feed
+            }
+            withContext(Dispatchers.Main) {
+                carouselItems.clear()
+                ugcItems.clear()
+                carouselItems.addAll(carouselData.items)
+                ugcItems.addAll(data.items)
+                nextPage = data.nextPage
+                showCarousel = carouselItems.isNotEmpty()
+            }
         }.onFailure {
             logger.fInfo { "load $ugcType data failed: ${it.stackTraceToString()}" }
             withContext(Dispatchers.Main) {
@@ -77,11 +82,13 @@ abstract class UgcViewModel(
     fun reloadAll() {
         logger.fInfo { "reload all $ugcType data" }
         viewModelScope.launch(Dispatchers.IO) {
-            nextPage = UgcFeedPage()
-            hasMore = true
-            showCarousel = true
-            carouselItems.clear()
-            ugcItems.clear()
+            withContext(Dispatchers.Main) {
+                nextPage = UgcFeedPage()
+                hasMore = true
+                showCarousel = true
+                carouselItems.clear()
+                ugcItems.clear()
+            }
             initUgcRegionData()
         }
     }
@@ -90,10 +97,14 @@ abstract class UgcViewModel(
         if (!hasMore && updating) return
         updating = true
         runCatching {
-            val data = ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
-            ugcItems.addAll(data.items)
-            nextPage = data.nextPage
-            hasMore = data.items.isNotEmpty()
+            val data = withContext(Dispatchers.IO) {
+                ugcRepository.getRegionFeedRcmd(ugcType, nextPage)
+            }
+            withContext(Dispatchers.Main) {
+                ugcItems.addAll(data.items)
+                nextPage = data.nextPage
+                hasMore = data.items.isNotEmpty()
+            }
         }.onFailure {
             logger.fInfo { "load more $ugcType data failed: ${it.stackTraceToString()}" }
             withContext(Dispatchers.Main) {
@@ -102,5 +113,4 @@ abstract class UgcViewModel(
         }
         updating = false
     }
-
 }

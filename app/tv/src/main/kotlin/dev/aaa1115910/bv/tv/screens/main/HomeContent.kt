@@ -35,6 +35,7 @@ fun HomeContent(
     val recommendState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
+        kotlinx.coroutines.yield()
         if (recommendViewModel.recommendVideoList.isEmpty()) {
             scope.launch(Dispatchers.IO) {
                 recommendViewModel.loadMore()
