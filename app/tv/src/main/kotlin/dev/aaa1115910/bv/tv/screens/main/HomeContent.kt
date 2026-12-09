@@ -35,7 +35,7 @@ fun HomeContent(
     val recommendState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
-        kotlinx.coroutines.yield()
+        kotlinx.coroutines.delay(100L)
         recommendViewModel.ensureLoaded()
         scope.launch(Dispatchers.IO) {
             userViewModel.updateUserInfo()
@@ -56,16 +56,7 @@ fun HomeContent(
             .padding(top = 24.dp)
             .focusRequester(navFocusRequester)
     ) {
-        if (recommendViewModel.recommendVideoList.isEmpty()) {
-            Box(
-                modifier = Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                LoadingTip()
-            }
-        } else {
-            RecommendScreen(lazyListState = recommendState)
-        }
+        RecommendScreen(lazyListState = recommendState)
     }
 }
 

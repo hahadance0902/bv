@@ -17,6 +17,7 @@ import dev.aaa1115910.bv.util.fInfo
 import dev.aaa1115910.bv.util.toast
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.annotation.KoinViewModel
@@ -76,7 +77,15 @@ class RecommendViewModel(
                 }
                 beforeAppendData()
                 nextPage = recommendData.nextPage
-                recommendVideoList.addAllWithMainContext(recommendData.items)
+                val chunks = recommendData.items.chunked(4)
+                chunks.forEachIndexed { index, chunk ->
+                    withContext(Dispatchers.Main) {
+                        recommendVideoList.addAll(chunk)
+                    }
+                    if (index < chunks.lastIndex) {
+                        delay(32L)
+                    }
+                }
             }.onFailure {
                 logger.fError { "Load recommend video list failed: ${it.stackTraceToString()}" }
                 withContext(Dispatchers.Main) {

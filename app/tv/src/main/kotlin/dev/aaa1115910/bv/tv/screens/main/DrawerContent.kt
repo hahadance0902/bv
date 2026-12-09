@@ -1,6 +1,7 @@
 package dev.aaa1115910.bv.tv.screens.main
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -141,6 +142,7 @@ fun NavigationDrawerScope.DrawerContent(
                         ?: FocusRequester.Default
                 }
             }
+            .focusGroup()
             .onFocusChanged { onDrawerFocusChanged(it.hasFocus) }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.isDpadRight()) {

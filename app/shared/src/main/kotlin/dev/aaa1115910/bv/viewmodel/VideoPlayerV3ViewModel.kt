@@ -533,7 +533,11 @@ class VideoPlayerV3ViewModel(
     }
 
     suspend fun uploadHistory(time: Int) {
-        val durationSec = ((videoPlayer?.duration ?: 0L) / 1000L).toInt().coerceAtLeast(0)
+        val durationSec = withContext(Dispatchers.Main) {
+            runCatching {
+                ((videoPlayer?.duration ?: 0L) / 1000L).toInt().coerceAtLeast(0)
+            }.getOrDefault(0)
+        }
         LocalLibraryRepository.updateWatchProgress(
             avid = currentAid,
             playedTime = time,

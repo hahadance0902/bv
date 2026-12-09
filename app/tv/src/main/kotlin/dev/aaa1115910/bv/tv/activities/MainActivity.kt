@@ -35,6 +35,7 @@ import dev.aaa1115910.bv.util.NetworkUtil
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
@@ -71,7 +72,9 @@ class MainActivity : ComponentActivity() {
             var userLockLocked by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                val user = userRepository.findUserByUid(userRepository.uid)
+                val user = withContext(Dispatchers.IO) {
+                    userRepository.findUserByUid(userRepository.uid)
+                }
                 userLockLocked = user?.lock?.isNotBlank() ?: false
                 logger.info { "default user: ${user?.username}" }
                 isCheckingUserLock = false

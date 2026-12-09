@@ -24,6 +24,7 @@ import dev.aaa1115910.bv.tv.component.LoadingTip
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
 import dev.aaa1115910.bv.tv.activities.video.VideoInfoActivity
 import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCard
+import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCardPlaceholder
 import dev.aaa1115910.bv.tv.screens.main.ugc.gridItems
 import dev.aaa1115910.bv.viewmodel.home.RecommendViewModel
 import kotlinx.coroutines.Dispatchers
@@ -40,7 +41,10 @@ fun RecommendScreen(
     val scope = rememberCoroutineScope()
     var currentFocusedIndex by remember { mutableIntStateOf(0) }
     val shouldLoadMore by remember {
-        derivedStateOf { currentFocusedIndex + 24 > recommendViewModel.recommendVideoList.size }
+        derivedStateOf {
+            recommendViewModel.recommendVideoList.isNotEmpty() &&
+                currentFocusedIndex + 24 > recommendViewModel.recommendVideoList.size
+        }
     }
 
     val onClickVideo: (UgcItem) -> Unit = { ugcItem ->
@@ -58,42 +62,65 @@ fun RecommendScreen(
         }
     }
 
-    LazyColumn(
-        modifier = modifier,
-        state = lazyListState
-    ) {
-        gridItems(
-            data = recommendViewModel.recommendVideoList,
-            columnCount = 4,
-            modifier = Modifier
-                .width(880.dp)
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(24.dp),
-            itemContent = { index, item ->
-                SmallVideoCard(
-                    data = VideoCardData(
-                        avid = item.aid,
-                        title = item.title,
-                        cover = item.cover,
-                        play = with(item.play) { if (this == -1) null else this },
-                        danmaku = with(item.danmaku) { if (this == -1) null else this },
-                        upName = item.author,
-                        time = item.duration * 1000L
-                    ),
-                    onClick = { onClickVideo(item) },
-                    onFocus = { currentFocusedIndex = index }
-                )
-            }
-        )
+    val placeholderCount = 12
+    val realItems = recommendViewModel.recommendVideoList
+    val displayList: List<UgcItem?> = if (realItems.size < placeholderCount && (recommendViewModel.loading || realItems.isEmpty())) {
+        realItems + List(placeholderCount - realItems.size) { null }
+    } else {
+        realItems
+    }
 
-        if (recommendViewModel.loading)
-            item {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoadingTip()
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            state = lazyListState
+        ) {
+            gridItems(
+                data = displayList,
+                columnCount = 4,
+                modifier = Modifier
+                    .width(880.dp)
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                itemContent = { index, item ->
+                    if (item == null) {
+                        SmallVideoCardPlaceholder()
+                    } else {
+                        SmallVideoCard(
+                            data = VideoCardData(
+                                avid = item.aid,
+                                title = item.title,
+                                cover = item.cover,
+                                play = with(item.play) { if (this == -1) null else this },
+                                danmaku = with(item.danmaku) { if (this == -1) null else this },
+                                upName = item.author,
+                                time = item.duration * 1000L
+                            ),
+                            onClick = { onClickVideo(item) },
+                            onFocus = { currentFocusedIndex = index }
+                        )
+                    }
                 }
+            )
+
+            if (recommendViewModel.loading && realItems.isNotEmpty())
+                item {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LoadingTip()
+                    }
+                }
+        }
+
+        if (realItems.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingTip()
             }
+        }
     }
 }
