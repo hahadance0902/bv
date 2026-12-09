@@ -301,6 +301,7 @@ private fun MenuList(
                 MenuListItem(
                     text = "分享此影片",
                     expanded = false,
+                    selected = false,
                     onClick = onShare
                 )
             }
