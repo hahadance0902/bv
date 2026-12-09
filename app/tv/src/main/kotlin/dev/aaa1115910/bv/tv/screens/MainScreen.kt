@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -28,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -104,6 +108,9 @@ fun MainScreen(
     var visitedScreens by remember { mutableStateOf(emptySet<DrawerItem>()) }
     var refreshCounters by remember { mutableStateOf(emptyMap<DrawerItem, Int>()) }
     val keepDrawerExpanded by Prefs.keepDrawerExpandedFlow.collectAsState(Prefs.keepDrawerExpanded)
+    val hideDrawerWhenContentFocused by Prefs.hideDrawerWhenContentFocusedFlow.collectAsState(
+        Prefs.hideDrawerWhenContentFocused
+    )
 
     val handleBack = {
         val shouldFocusDrawer = (highlightedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
@@ -306,17 +313,41 @@ fun MainScreen(
         }
     }
 
-    if (keepDrawerExpanded) {
+    if (hideDrawerWhenContentFocused || keepDrawerExpanded) {
+        val drawerWidth by animateDpAsState(
+            targetValue = if (hideDrawerWhenContentFocused && !isDrawerFocused) 0.dp else 192.dp,
+            label = "drawer hide width"
+        )
         Row(
             modifier = modifier.fillMaxSize()
         ) {
             Surface(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier
+                    .then(
+                        if (hideDrawerWhenContentFocused) {
+                            Modifier
+                                .width(drawerWidth)
+                                .clipToBounds()
+                        } else {
+                            Modifier
+                        }
+                    )
+                    .fillMaxHeight(),
                 colors = SurfaceDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
-                drawerContentLambda(true)
+                Box(
+                    modifier = if (hideDrawerWhenContentFocused) {
+                        Modifier
+                            .requiredWidth(192.dp)
+                            .fillMaxHeight()
+                    } else {
+                        Modifier.fillMaxHeight()
+                    }
+                ) {
+                    drawerContentLambda(true)
+                }
             }
             Box(
                 modifier = Modifier

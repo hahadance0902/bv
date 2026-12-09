@@ -125,8 +125,8 @@ fun PgcContent(
         topBar = {
             TopNav(
                 modifier = Modifier
-                    .focusRequester(navFocusRequester)
                     .padding(end = 80.dp),
+                focusRequester = navFocusRequester,
                 items = PgcTopNavItem.entries,
                 isLargePadding = !focusOnContent && currentListOnTop,
                 onSelectedChanged = { nav ->

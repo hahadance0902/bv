@@ -459,6 +459,16 @@ object Prefs {
         }
     val keepDrawerExpandedFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefKeepDrawerExpandedRequest)
+
+    var hideDrawerWhenContentFocused: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefHideDrawerWhenContentFocusedRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefHideDrawerWhenContentFocusedKey, value)
+        }
+    val hideDrawerWhenContentFocusedFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefHideDrawerWhenContentFocusedRequest)
 }
 
 object PrefKeys {
@@ -521,6 +531,7 @@ object PrefKeys {
     val prefAutoShowImeOnSearchKey = booleanPreferencesKey("auto_show_ime_on_search")
     val prefShowSearchHotwordsKey = booleanPreferencesKey("show_search_hotwords")
     val prefKeepDrawerExpandedKey = booleanPreferencesKey("tv_keep_drawer_expanded")
+    val prefHideDrawerWhenContentFocusedKey = booleanPreferencesKey("tv_hide_drawer_on_content")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -595,4 +606,5 @@ object PrefKeys {
     val prefAutoShowImeOnSearchRequest = PreferenceRequest(prefAutoShowImeOnSearchKey, true)
     val prefShowSearchHotwordsRequest = PreferenceRequest(prefShowSearchHotwordsKey, false)
     val prefKeepDrawerExpandedRequest = PreferenceRequest(prefKeepDrawerExpandedKey, true)
+    val prefHideDrawerWhenContentFocusedRequest = PreferenceRequest(prefHideDrawerWhenContentFocusedKey, false)
 }

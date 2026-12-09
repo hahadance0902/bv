@@ -43,6 +43,7 @@ fun TvInterfaceSetting(
     val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
     val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
     val keepDrawerExpanded by Prefs.keepDrawerExpandedFlow.collectAsState(Prefs.keepDrawerExpanded)
+    val hideDrawerWhenContentFocused by Prefs.hideDrawerWhenContentFocusedFlow.collectAsState(Prefs.hideDrawerWhenContentFocused)
     val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
     val showSearchHotwords by Prefs.showSearchHotwordsFlow.collectAsState(Prefs.showSearchHotwords)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
@@ -84,6 +85,14 @@ fun TvInterfaceSetting(
                         supportText = "開啟後，左側工具列將固定維持展開，焦點在工具列與內容間切換時不播放展開縮小動畫",
                         checked = keepDrawerExpanded,
                         onCheckedChange = { Prefs.keepDrawerExpanded = it }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "焦點移至右側內容時隱藏左側工具列",
+                        supportText = "開啟後，從左側工具列往右移動到右側內容區時，左側工具列會向左收合至完全隱藏",
+                        checked = hideDrawerWhenContentFocused,
+                        onCheckedChange = { Prefs.hideDrawerWhenContentFocused = it }
                     )
                 }
                 item {

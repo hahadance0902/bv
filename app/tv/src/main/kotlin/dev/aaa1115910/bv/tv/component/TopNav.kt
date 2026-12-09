@@ -42,13 +42,12 @@ import kotlinx.coroutines.delay
 @Composable
 fun TopNav(
     modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() },
     items: List<TopNavItem>,
     isLargePadding: Boolean,
     onSelectedChanged: (TopNavItem) -> Unit = {},
     onClick: (TopNavItem) -> Unit = {}
 ) {
-    val focusRequester = remember { FocusRequester() }
-
     var selectedNav by remember { mutableStateOf(items.first()) }
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val verticalPadding by animateDpAsState(
@@ -84,7 +83,7 @@ fun TopNav(
             items.forEachIndexed { index, tab ->
                 NavItemTab(
                     modifier = Modifier
-                        .ifElse(index == 0, Modifier.focusRequester(focusRequester)),
+                        .ifElse(index == selectedTabIndex, Modifier.focusRequester(focusRequester)),
                     topNavItem = tab,
                     selected = index == selectedTabIndex,
                     onFocus = {

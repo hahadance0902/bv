@@ -145,8 +145,7 @@ fun UgcContent(
         modifier = modifier,
         topBar = {
             TopNav(
-                modifier = Modifier
-                    .focusRequester(navFocusRequester),
+                focusRequester = navFocusRequester,
                 items = UgcTopNavItem.entries,
                 isLargePadding = !focusOnContent,
                 onSelectedChanged = { nav ->

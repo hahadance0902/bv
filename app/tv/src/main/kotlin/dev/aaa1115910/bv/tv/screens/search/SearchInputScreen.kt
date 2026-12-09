@@ -68,7 +68,6 @@ import org.koin.androidx.compose.koinViewModel
 fun SearchInputScreen(
     modifier: Modifier = Modifier,
     defaultFocusRequester: FocusRequester,
-    inputFocusRequester: FocusRequester = remember { FocusRequester() },
     focusInputTrigger: Int = 0,
     searchInputViewModel: SearchInputViewModel = koinViewModel()
 ) {
@@ -102,7 +101,7 @@ fun SearchInputScreen(
     LaunchedEffect(focusInputTrigger) {
         if (focusInputTrigger > 0) {
             runCatching {
-                inputFocusRequester.requestFocus()
+                defaultFocusRequester.requestFocus()
                 if (Prefs.autoShowImeOnSearch) {
                     keyboardController?.show()
                 }
@@ -113,7 +112,7 @@ fun SearchInputScreen(
     SearchInputScreenContent(
         modifier = modifier,
         defaultFocusRequester = defaultFocusRequester,
-        inputFocusRequester = inputFocusRequester,
+        inputFocusRequester = defaultFocusRequester,
         searchKeyword = searchKeyword,
         onSearchKeywordChange = { searchInputViewModel.keyword = it },
         onSearch = onSearch,
@@ -174,8 +173,9 @@ private fun SearchInputScreenContent(
                 .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            val firstKeyboardButtonFocusRequester = remember { FocusRequester() }
             SearchInput(
-                firstButtonFocusRequester = defaultFocusRequester,
+                firstButtonFocusRequester = firstKeyboardButtonFocusRequester,
                 inputFocusRequester = inputFocusRequester,
                 searchKeyword = searchKeyword,
                 onSearchKeywordChange = onSearchKeywordChange,

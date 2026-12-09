@@ -127,11 +127,11 @@ fun DrawerContent(
             onTabMoving(false)
             return@LaunchedEffect
         }
-        tabMoved = false
         if (isNetworkItem) {
+            tabMoved = false
             onTabMoving(true)
+            delay(350L)
         }
-        delay(if (isNetworkItem) 350L else 150L)
         onHighlightedItemChanged(highlightedItem)
         onDrawerItemChanged(highlightedItem)
         tabMoved = true
@@ -148,7 +148,7 @@ fun DrawerContent(
 
     Column(
         modifier = modifier
-            .widthIn(max = 160.dp)
+            .widthIn(max = 192.dp)
             .fillMaxHeight()
             .padding(12.dp)
             .focusProperties {
