@@ -327,6 +327,8 @@ object Prefs {
         set(value) = runBlocking {
             dsm.editPreference(PrefKeys.prefShowPlayerTopLeftInfoKey, value)
         }
+    val showPlayerTopLeftInfoFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowPlayerTopLeftInfoRequest)
 
     var showDrawerHome: Boolean
         get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerHomeRequest).first() }
