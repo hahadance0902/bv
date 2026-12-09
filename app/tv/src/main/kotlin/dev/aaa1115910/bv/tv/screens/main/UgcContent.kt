@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.unit.dp
 import dev.aaa1115910.bv.tv.component.TopNav
 import dev.aaa1115910.bv.tv.component.UgcTopNavItem
 import dev.aaa1115910.bv.tv.screens.main.ugc.AiContent
@@ -259,6 +260,7 @@ fun StandaloneUgcContent(
         dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeJoy -> koinViewModel<UgcLifeJoyViewModel>()
         dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeExperience -> koinViewModel<UgcLifeExperienceViewModel>()
         dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Mysticism -> koinViewModel<UgcMysticismViewModel>()
+        else -> koinViewModel<UgcDougaViewModel>()
     }
 
     androidx.compose.runtime.CompositionLocalProvider(

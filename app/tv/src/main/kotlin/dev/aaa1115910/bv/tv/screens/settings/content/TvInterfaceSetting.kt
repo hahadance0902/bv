@@ -162,11 +162,9 @@ private fun DrawerVisibilityDialog(
         Triple("UGC", showUgc) { v: Boolean -> Prefs.showDrawerUgc = v },
         Triple("PGC", showPgc) { v: Boolean -> Prefs.showDrawerPgc = v },
     )
-    val ugcItems = dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.entries.map { ugcType ->
-        val name = dev.aaa1115910.bv.tv.component.UgcTopNavItem.entries
-            .firstOrNull { it.ugcType == ugcType }
-            ?.getDisplayName(context)
-            ?: ugcType.name
+    val ugcItems = dev.aaa1115910.bv.tv.component.UgcTopNavItem.entries.map { navItem ->
+        val ugcType = navItem.ugcType
+        val name = navItem.getDisplayName(context)
         val checked = ugcType.name in visibleUgcTypes
         Triple("UGC：$name", checked) { v: Boolean ->
             Prefs.visibleUgcDrawerTypes = if (v) {
