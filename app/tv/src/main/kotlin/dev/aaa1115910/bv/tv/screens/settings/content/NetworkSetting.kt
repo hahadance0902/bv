@@ -57,6 +57,8 @@ fun NetworkSetting(
     var proxyHttpServer by remember { mutableStateOf(Prefs.proxyHttpServer) }
     var proxyGRPCServer by remember { mutableStateOf(Prefs.proxyGRPCServer) }
     var preferOfficialCdn by remember { mutableStateOf(Prefs.preferOfficialCdn) }
+    var fallbackBackupCdnOn403 by remember { mutableStateOf(Prefs.fallbackBackupCdnOn403) }
+    var useConsistentUserAgent by remember { mutableStateOf(Prefs.useConsistentUserAgent) }
     var httpRetryCount by remember { mutableIntStateOf(Prefs.httpRetryCount) }
     var showProxyHttpServerEditDialog by remember { mutableStateOf(false) }
     var showProxyGRPCServerEditDialog by remember { mutableStateOf(false) }
@@ -122,6 +124,31 @@ fun NetworkSetting(
                         onCheckedChange = { enable ->
                             preferOfficialCdn = enable
                             Prefs.preferOfficialCdn = enable
+                        }
+                    )
+                }
+
+                item {
+                    SettingSwitchListItem(
+                        title = "403 時自動切換備用 CDN 重試",
+                        supportText = "播放串流遇到 HTTP 403 錯誤時，自動切換至備用 CDN 節點重試播放",
+                        checked = fallbackBackupCdnOn403,
+                        onCheckedChange = { enable ->
+                            fallbackBackupCdnOn403 = enable
+                            Prefs.fallbackBackupCdnOn403 = enable
+                        }
+                    )
+                }
+
+                item {
+                    SettingSwitchListItem(
+                        title = "統一播放請求與串流 User-Agent",
+                        supportText = "取得播放連結與下載音視訊串流時使用一致的固定瀏覽器 User-Agent，降低 403 機率",
+                        checked = useConsistentUserAgent,
+                        onCheckedChange = { enable ->
+                            useConsistentUserAgent = enable
+                            Prefs.useConsistentUserAgent = enable
+                            dev.aaa1115910.biliapi.http.util.BiliWebConf.useFixedUserAgent = enable
                         }
                     )
                 }

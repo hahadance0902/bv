@@ -39,6 +39,10 @@ object IntentUrlUtil {
         if (!extraText.isNullOrEmpty()) {
             return urlRegex.find(extraText)?.value
         }
+        val clipText = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
+        if (!clipText.isNullOrEmpty()) {
+            return urlRegex.find(clipText)?.value
+        }
         return null
     }
 

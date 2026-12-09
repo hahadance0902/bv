@@ -116,11 +116,18 @@ fun VideoPlayerV3Screen(
             onExit = { (context as Activity).finish() },
             onPlayerError = { error ->
                 val errorText = "${error.message}\n${error.cause?.message}\n${error.stackTraceToString()}"
-                if (Prefs.autoSaveCrashLog && (errorText.contains("403") || errorText.contains("567"))) {
+                val is403 = errorText.contains("403")
+                val switched = if (is403) {
+                    playerViewModel.tryFallbackBackupCdnOn403(error)
+                } else {
+                    false
+                }
+                if (!switched && Prefs.autoSaveCrashLog && (is403 || errorText.contains("567"))) {
                     dev.aaa1115910.bv.util.LogCatcherUtil.savePlayerErrorAsync(
                         error.cause?.message ?: error.message ?: "HTTP 403/567"
                     )
                 }
+                switched
             },
             onLoadNewVideo = { videoListItem ->
                 when (videoListItem) {

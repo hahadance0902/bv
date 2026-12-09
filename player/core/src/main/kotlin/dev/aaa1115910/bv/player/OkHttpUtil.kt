@@ -12,6 +12,9 @@ object OkHttpUtil {
     @Volatile
     var httpRetryCount: Int = 2
 
+    @Volatile
+    var fixedUserAgent: String? = null
+
     fun generateCustomSslOkHttpClient(context: Context): OkHttpClient {
         val certificateFactory = CertificateFactory.getInstance("X.509")
         val customCaMap = mapOf(
@@ -73,8 +76,8 @@ object OkHttpUtil {
                         "OkHttp403",
                         "HTTP 403 on ${request.url.host}${request.url.encodedPath} ua=${request.header("User-Agent")} referer=${request.header("Referer")} range=${request.header("Range")}"
                     )
-                    val browserUa =
-                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                    val browserUa = fixedUserAgent
+                        ?: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                     val attempts = listOf(
                         request.newBuilder().apply {
                             header("Referer", "https://www.bilibili.com/")

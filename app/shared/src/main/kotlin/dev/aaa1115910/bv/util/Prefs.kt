@@ -469,6 +469,26 @@ object Prefs {
         }
     val hideDrawerWhenContentFocusedFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefHideDrawerWhenContentFocusedRequest)
+
+    var fallbackBackupCdnOn403: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefFallbackBackupCdnOn403Request).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefFallbackBackupCdnOn403Key, value)
+        }
+    val fallbackBackupCdnOn403Flow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefFallbackBackupCdnOn403Request)
+
+    var useConsistentUserAgent: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefUseConsistentUserAgentRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefUseConsistentUserAgentKey, value)
+        }
+    val useConsistentUserAgentFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefUseConsistentUserAgentRequest)
 }
 
 object PrefKeys {
@@ -532,6 +552,8 @@ object PrefKeys {
     val prefShowSearchHotwordsKey = booleanPreferencesKey("show_search_hotwords")
     val prefKeepDrawerExpandedKey = booleanPreferencesKey("tv_keep_drawer_expanded")
     val prefHideDrawerWhenContentFocusedKey = booleanPreferencesKey("tv_hide_drawer_on_content")
+    val prefFallbackBackupCdnOn403Key = booleanPreferencesKey("fallback_backup_cdn_on_403")
+    val prefUseConsistentUserAgentKey = booleanPreferencesKey("use_consistent_user_agent")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -607,4 +629,6 @@ object PrefKeys {
     val prefShowSearchHotwordsRequest = PreferenceRequest(prefShowSearchHotwordsKey, false)
     val prefKeepDrawerExpandedRequest = PreferenceRequest(prefKeepDrawerExpandedKey, true)
     val prefHideDrawerWhenContentFocusedRequest = PreferenceRequest(prefHideDrawerWhenContentFocusedKey, false)
+    val prefFallbackBackupCdnOn403Request = PreferenceRequest(prefFallbackBackupCdnOn403Key, true)
+    val prefUseConsistentUserAgentRequest = PreferenceRequest(prefUseConsistentUserAgentKey, true)
 }

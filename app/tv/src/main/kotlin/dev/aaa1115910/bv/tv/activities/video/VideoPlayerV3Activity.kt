@@ -95,9 +95,16 @@ class VideoPlayerV3Activity : ComponentActivity() {
         dev.aaa1115910.bv.tv.activities.video.VideoPlayerV3Activity.Companion.logger.info { "Init video player: ${Prefs.playerType.name}" }
         dev.aaa1115910.bv.player.OkHttpUtil.httpRetryCount = Prefs.httpRetryCount
         val useWebHeaders = Prefs.apiType == ApiType.Web || Prefs.accessToken.isEmpty()
+        val webUserAgent = if (Prefs.useConsistentUserAgent) {
+            dev.aaa1115910.biliapi.http.util.BiliWebConf.FIXED_WEB_USER_AGENT
+        } else {
+            getString(R.string.video_player_user_agent_http)
+        }
+        dev.aaa1115910.bv.player.OkHttpUtil.fixedUserAgent =
+            if (useWebHeaders && Prefs.useConsistentUserAgent) webUserAgent else null
         val options = VideoPlayerOptions(
             userAgent = if (useWebHeaders) {
-                getString(R.string.video_player_user_agent_http)
+                webUserAgent
             } else {
                 getString(R.string.video_player_user_agent_client)
             },

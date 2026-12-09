@@ -102,6 +102,7 @@ class BVApp : Application() {
     private fun initApiConfig() {
         BiliAppConf.osVersion = Build.VERSION.RELEASE
         BiliAppConf.model = Build.MODEL
+        BiliWebConf.useFixedUserAgent = Prefs.useConsistentUserAgent
         BiliWebConf.webViewVersion = runCatching {
             WebViewCompat.getCurrentLoadedWebViewPackage()!!.versionName!!
                 .substringBefore(".").toInt()

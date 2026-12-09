@@ -47,6 +47,8 @@ val BiliUserAgent: ClientPlugin<BiliUserAgentConfig> =
             val userAgent =
                 if (request.host == "app.bilibili.com" || request.host == "passport.bilibili.com") {
                     appUserAgent
+                } else if (BiliWebConf.useFixedUserAgent) {
+                    BiliWebConf.FIXED_WEB_USER_AGENT
                 } else {
                     webUserAgent
                 }

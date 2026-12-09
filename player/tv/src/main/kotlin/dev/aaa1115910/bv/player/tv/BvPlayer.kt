@@ -103,7 +103,7 @@ fun BvPlayer(
     onPlayModeChange: (PlayMode) -> Unit,
     onShowTopLeftInfoChange: (Boolean) -> Unit = {},
     onShare: () -> Unit = {},
-    onPlayerError: (Exception) -> Unit = {}
+    onPlayerError: (Exception) -> Boolean = { false }
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("BvPlayer")
@@ -269,9 +269,11 @@ fun BvPlayer(
     val videoPlayerListener = object : VideoPlayerListener {
         override fun onError(error: Exception) {
             logger.info { "onError: $error" }
-            isError = true
-            exception = error.cause as Exception?
-            onPlayerError(error)
+            val handled = onPlayerError(error)
+            if (!handled) {
+                isError = true
+                exception = error.cause as Exception?
+            }
         }
 
         override fun onReady() {

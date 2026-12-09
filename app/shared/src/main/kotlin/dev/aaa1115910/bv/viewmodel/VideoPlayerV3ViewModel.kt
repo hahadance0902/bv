@@ -73,6 +73,10 @@ class VideoPlayerV3ViewModel(
     var errorMessage by mutableStateOf("")
 
     private var playData: PlayData? by mutableStateOf(null)
+    private var currentVideoUrls: List<String> = emptyList()
+    private var currentAudioUrls: List<String> = emptyList()
+    private var currentVideoUrlIndex = 0
+    private var currentAudioUrlIndex = 0
     var danmakuData = mutableStateListOf<DanmakuItemData>()
     val danmakuMasks = mutableStateListOf<DanmakuMaskSegment>()
     var videoShot: VideoShot? by mutableStateOf(null)
@@ -411,6 +415,11 @@ class VideoPlayerV3ViewModel(
         addLogs("video host: ${with(URI(videoUrl)) { "$scheme://$authority" }}")
         addLogs("audio host: ${with(URI(audioUrl)) { "$scheme://$authority" }}")
 
+        currentVideoUrls = (listOf(videoUrl) + videoUrls.filterNotNull()).distinct()
+        currentAudioUrls = (listOf(audioUrl) + audioUrls.filterNotNull()).distinct()
+        currentVideoUrlIndex = 0
+        currentAudioUrlIndex = 0
+
         logger.fInfo { "Select audio: $audioItem" }
         addLogs("音频编码：${(Audio.fromCode(audioItem?.codecId ?: 0))?.getDisplayName(BVApp.context) ?: "未知"}")
 
@@ -423,6 +432,63 @@ class VideoPlayerV3ViewModel(
             videoPlayer!!.prepare()
             showBuffering = true
         }
+    }
+
+    fun tryFallbackBackupCdnOn403(error: Exception): Boolean {
+        if (!Prefs.fallbackBackupCdnOn403) return false
+        val player = videoPlayer ?: return false
+        val hasNextVideo = currentVideoUrlIndex + 1 < currentVideoUrls.size
+        val hasNextAudio = currentAudioUrlIndex + 1 < currentAudioUrls.size
+        if (!hasNextVideo && !hasNextAudio) return false
+
+        val errorDetail = "${error.message}\n${error.cause?.message}\n${error.stackTraceToString()}"
+        val currentVideoUrl = currentVideoUrls.getOrNull(currentVideoUrlIndex)
+        val currentAudioUrl = currentAudioUrls.getOrNull(currentAudioUrlIndex)
+        val currentVideoHost = currentVideoUrl?.let { runCatching { URI(it).host }.getOrNull() }
+        val currentAudioHost = currentAudioUrl?.let { runCatching { URI(it).host }.getOrNull() }
+
+        val videoHostMatched = currentVideoHost != null && errorDetail.contains(currentVideoHost)
+        val audioHostMatched = currentAudioHost != null && errorDetail.contains(currentAudioHost)
+
+        var switched = false
+        if (audioHostMatched && hasNextAudio) {
+            currentAudioUrlIndex++
+            switched = true
+        }
+        if (videoHostMatched && hasNextVideo) {
+            currentVideoUrlIndex++
+            switched = true
+        }
+        if (!switched) {
+            if (hasNextAudio) {
+                currentAudioUrlIndex++
+                switched = true
+            }
+            if (hasNextVideo) {
+                currentVideoUrlIndex++
+                switched = true
+            }
+        }
+        if (!switched) return false
+
+        val nextVideoUrl = currentVideoUrls.getOrNull(currentVideoUrlIndex) ?: return false
+        val nextAudioUrl = currentAudioUrls.getOrNull(currentAudioUrlIndex) ?: return false
+        val resumePos = runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
+
+        logger.fInfo {
+            "Fallback to backup CDN on 403: video[$currentVideoUrlIndex/${currentVideoUrls.size}]=${runCatching { URI(nextVideoUrl).host }.getOrNull()}, " +
+                "audio[$currentAudioUrlIndex/${currentAudioUrls.size}]=${runCatching { URI(nextAudioUrl).host }.getOrNull()}"
+        }
+        viewModelScope.launch(Dispatchers.Main) {
+            addLogs("403 切換備用 CDN 重試 (video=${runCatching { URI(nextVideoUrl).host }.getOrNull()}, audio=${runCatching { URI(nextAudioUrl).host }.getOrNull()})")
+        }
+        player.playUrl(nextVideoUrl, nextAudioUrl)
+        player.prepare()
+        if (resumePos > 0L) {
+            player.seekTo(resumePos)
+        }
+        showBuffering = true
+        return true
     }
 
     suspend fun loadDanmaku(cid: Long) {

@@ -91,12 +91,14 @@ class MainActivity : ComponentActivity() {
                 val url = pendingIntentUrl
                 if (url != null && !isChecking && !isMainlandChina && !userLockLocked) {
                     pendingIntentUrl = null
-                    IntentUrlUtil.playUrlFromIntent(
-                        context = this@MainActivity,
-                        rawUrl = url,
-                        videoDetailRepository = videoDetailRepository,
-                        videoInfoRepository = videoInfoRepository
-                    )
+                    scope.launch {
+                        IntentUrlUtil.playUrlFromIntent(
+                            context = this@MainActivity,
+                            rawUrl = url,
+                            videoDetailRepository = videoDetailRepository,
+                            videoInfoRepository = videoInfoRepository
+                        )
+                    }
                 }
             }
 
