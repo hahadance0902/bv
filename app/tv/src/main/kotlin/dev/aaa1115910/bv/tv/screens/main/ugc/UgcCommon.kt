@@ -28,6 +28,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.aaa1115910.biliapi.entity.CarouselData
@@ -55,7 +57,9 @@ fun UgcRegionScaffold(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState,
     ugcViewModel: UgcViewModel,
-    childRegionButtons: (@Composable () -> Unit)? = null
+    childRegionButtons: (@Composable () -> Unit)? = null,
+    showCarousel: Boolean = ugcViewModel.showCarousel,
+    firstItemFocusRequester: FocusRequester? = null
 ) {
     val context = LocalContext.current
     val refreshKey = LocalUgcRefreshKey.current
@@ -81,7 +85,7 @@ fun UgcRegionScaffold(
         modifier = modifier,
         state = lazyListState
     ) {
-        if (ugcViewModel.showCarousel) {
+        if (showCarousel) {
             item {
                 Row(
                     modifier = Modifier
@@ -128,6 +132,11 @@ fun UgcRegionScaffold(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             itemContent = { index, item ->
                 SmallVideoCard(
+                    modifier = if (index == 0 && firstItemFocusRequester != null) {
+                        Modifier.focusRequester(firstItemFocusRequester)
+                    } else {
+                        Modifier
+                    },
                     data = VideoCardData(
                         avid = item.aid,
                         title = item.title,

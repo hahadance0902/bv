@@ -218,3 +218,64 @@ fun UgcContent(
         }
     }
 }
+
+@Composable
+fun StandaloneUgcContent(
+    modifier: Modifier = Modifier,
+    ugcType: dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2,
+    navFocusRequester: FocusRequester,
+    refreshTrigger: Int = 0
+) {
+    val lazyListState = rememberLazyListState()
+    val ugcViewModel: dev.aaa1115910.bv.viewmodel.ugc.UgcViewModel = when (ugcType) {
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Douga -> koinViewModel<UgcDougaViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Game -> koinViewModel<UgcGameViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Kichiku -> koinViewModel<UgcKichikuViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Music -> koinViewModel<UgcMusicViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Dance -> koinViewModel<UgcDanceViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Cinephile -> koinViewModel<UgcCinephileViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Ent -> koinViewModel<UgcEntViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Knowledge -> koinViewModel<UgcKnowledgeViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Tech -> koinViewModel<UgcTechViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Information -> koinViewModel<UgcInformationViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Food -> koinViewModel<UgcFoodViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Shortplay -> koinViewModel<UgcShortplayViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Car -> koinViewModel<UgcCarViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Fashion -> koinViewModel<UgcFashionViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Sports -> koinViewModel<UgcSportsViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Animal -> koinViewModel<UgcAnimalViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Vlog -> koinViewModel<UgcVlogViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Painting -> koinViewModel<UgcPaintingViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Ai -> koinViewModel<UgcAiViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Home -> koinViewModel<UgcHomeViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Outdoors -> koinViewModel<UgcOutdoorsViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Gym -> koinViewModel<UgcGymViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Handmake -> koinViewModel<UgcHandmakeViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Travel -> koinViewModel<UgcTravelViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Rural -> koinViewModel<UgcRuralViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Parenting -> koinViewModel<UgcParentingViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Health -> koinViewModel<UgcHealthViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Emotion -> koinViewModel<UgcEmotionViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeJoy -> koinViewModel<UgcLifeJoyViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeExperience -> koinViewModel<UgcLifeExperienceViewModel>()
+        dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Mysticism -> koinViewModel<UgcMysticismViewModel>()
+    }
+
+    androidx.compose.runtime.CompositionLocalProvider(
+        dev.aaa1115910.bv.tv.screens.main.ugc.LocalUgcRefreshKey provides refreshTrigger
+    ) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(top = 24.dp)
+        ) {
+            dev.aaa1115910.bv.tv.screens.main.ugc.UgcRegionScaffold(
+                lazyListState = lazyListState,
+                ugcViewModel = ugcViewModel,
+                childRegionButtons = null,
+                showCarousel = false,
+                firstItemFocusRequester = navFocusRequester
+            )
+        }
+    }
+}

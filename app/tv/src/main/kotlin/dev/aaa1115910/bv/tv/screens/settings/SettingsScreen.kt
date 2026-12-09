@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.aaa1115910.bv.R
@@ -229,6 +230,7 @@ fun SettingsMenuButton(
             .onFocusChanged { if (it.hasFocus) onFocus() else onLoseFocus() },
         selected = selected,
         onClick = onClick,
+        scale = ListItemDefaults.scale(focusedScale = 1f),
         headlineContent = {
             Text(
                 modifier = Modifier.padding(

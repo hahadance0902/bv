@@ -265,7 +265,7 @@ class VideoPlayerV3ViewModel(
             val existDefaultResolution =
                 availableQuality.find { it == Prefs.defaultQuality } != null
 
-            if (!existDefaultResolution) {
+            if (!existDefaultResolution && resolutionList.isNotEmpty()) {
                 val tempList = resolutionList.sortedByDescending { it.code }
                 val currentQuality = tempList.firstOrNull { it.code < Prefs.defaultQuality.code }
                     ?: tempList.last()
@@ -276,7 +276,7 @@ class VideoPlayerV3ViewModel(
 
             //确认最终所选音质
             val existDefaultAudio = availableAudio.contains(Prefs.defaultAudio)
-            if (!existDefaultAudio) {
+            if (!existDefaultAudio && availableAudio.isNotEmpty()) {
                 val currentAudio = when {
                     Prefs.defaultAudio == Audio.ADolbyAtoms && availableAudio.contains(Audio.AHiRes) -> Audio.AHiRes
                     Prefs.defaultAudio == Audio.AHiRes && availableAudio.contains(Audio.ADolbyAtoms) -> Audio.ADolbyAtoms
@@ -323,7 +323,8 @@ class VideoPlayerV3ViewModel(
             // 纠正当前实际播放的编码
             val videoItem = playData!!.dashVideos
                 .find { it.quality == currentQuality.code }
-                ?: playData!!.dashVideos.first()
+                ?: playData!!.dashVideos.firstOrNull()
+                ?: return
             withContext(Dispatchers.Main) {
                 currentVideoCodec = VideoCodec.fromCodecId(videoItem.codecId)
             }
@@ -385,7 +386,9 @@ class VideoPlayerV3ViewModel(
                 }
             }
         } ?: playData!!.dashVideos.find { it.quality == qn }
-        var videoUrl = videoItem?.baseUrl ?: playData!!.dashVideos.first().baseUrl
+        var videoUrl = videoItem?.baseUrl
+            ?: playData!!.dashVideos.firstOrNull()?.baseUrl
+            ?: error("沒有可用的影片串流網址")
         val videoUrls = mutableListOf<String?>()
         videoUrls.add(videoItem?.baseUrl)
         videoUrls.addAll(videoItem?.backUrl ?: emptyList())
@@ -394,34 +397,36 @@ class VideoPlayerV3ViewModel(
             ?: playData!!.dolby.takeIf { it?.codecId == audio.code }
             ?: playData!!.flac.takeIf { it?.codecId == audio.code }
             ?: playData!!.dashAudios.minByOrNull { it.codecId }
-        var audioUrl = audioItem?.baseUrl ?: playData!!.dashAudios.first().baseUrl
+        var audioUrl: String? = audioItem?.baseUrl ?: playData!!.dashAudios.firstOrNull()?.baseUrl
         val audioUrls = mutableListOf<String?>()
         audioUrls.add(audioItem?.baseUrl)
         audioUrls.addAll(audioItem?.backUrl ?: emptyList())
 
-        logger.fInfo { "all video hosts: ${videoUrls.map { with(URI(it)) { "$scheme://$authority" } }}" }
-        logger.fInfo { "all audio hosts: ${audioUrls.map { with(URI(it)) { "$scheme://$authority" } }}" }
+        logger.fInfo { "all video hosts: ${videoUrls.filterNotNull().map { with(URI(it)) { "$scheme://$authority" } }}" }
+        logger.fInfo { "all audio hosts: ${audioUrls.filterNotNull().map { with(URI(it)) { "$scheme://$authority" } }}" }
 
         //replace cdn
         if (Prefs.enableProxy && proxyArea != ProxyArea.MainLand) {
             videoUrl = videoUrl.replaceUrlDomainWithAliCdn()
-            audioUrl = audioUrl.replaceUrlDomainWithAliCdn()
+            audioUrl = audioUrl?.replaceUrlDomainWithAliCdn()
         } else {
             // 如果未通过网络代理获得播放地址，才判断是否应该替换为官方 cdn
             videoUrl = selectOfficialCdnUrl(videoUrls.filterNotNull())
-            audioUrl = selectOfficialCdnUrl(audioUrls.filterNotNull())
+            if (audioUrl != null) {
+                audioUrl = selectOfficialCdnUrl(audioUrls.filterNotNull())
+            }
         }
 
         addLogs("video host: ${with(URI(videoUrl)) { "$scheme://$authority" }}")
-        addLogs("audio host: ${with(URI(audioUrl)) { "$scheme://$authority" }}")
+        audioUrl?.let { addLogs("audio host: ${with(URI(it)) { "$scheme://$authority" }}") }
 
         currentVideoUrls = (listOf(videoUrl) + videoUrls.filterNotNull()).distinct()
-        currentAudioUrls = (listOf(audioUrl) + audioUrls.filterNotNull()).distinct()
+        currentAudioUrls = (listOfNotNull(audioUrl) + audioUrls.filterNotNull()).distinct()
         currentVideoUrlIndex = 0
         currentAudioUrlIndex = 0
 
         logger.fInfo { "Select audio: $audioItem" }
-        addLogs("音频编码：${(Audio.fromCode(audioItem?.codecId ?: 0))?.getDisplayName(BVApp.context) ?: "未知"}")
+        addLogs("音频编码：${(Audio.fromCode(audioItem?.codecId ?: 0))?.getDisplayName(BVApp.context) ?: "無"}")
 
         withContext(Dispatchers.Main) {
             currentVideoHeight = videoItem?.height ?: 0
@@ -472,7 +477,7 @@ class VideoPlayerV3ViewModel(
         if (!switched) return false
 
         val nextVideoUrl = currentVideoUrls.getOrNull(currentVideoUrlIndex) ?: return false
-        val nextAudioUrl = currentAudioUrls.getOrNull(currentAudioUrlIndex) ?: return false
+        val nextAudioUrl = currentAudioUrls.getOrNull(currentAudioUrlIndex)
         val resumePos = runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrDefault(0L)
 
         logger.fInfo {

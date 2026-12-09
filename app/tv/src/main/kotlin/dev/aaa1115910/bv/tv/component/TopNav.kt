@@ -139,7 +139,7 @@ enum class HomeTopNavItem(private val displayName: String) : TopNavItem {
     }
 }
 
-enum class UgcTopNavItem(private val ugcType: UgcTypeV2) : TopNavItem {
+enum class UgcTopNavItem(val ugcType: UgcTypeV2) : TopNavItem {
     Douga(UgcTypeV2.Douga),
     Game(UgcTypeV2.Game),
     Kichiku(UgcTypeV2.Kichiku),

@@ -97,6 +97,7 @@ fun DrawerContent(
     val showSearch by Prefs.showDrawerSearchFlow.collectAsState(initial = Prefs.showDrawerSearch)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(initial = Prefs.showDrawerUgc)
     val showPgc by Prefs.showDrawerPgcFlow.collectAsState(initial = Prefs.showDrawerPgc)
+    val visibleUgcTypes by Prefs.visibleUgcDrawerTypesFlow.collectAsState(initial = Prefs.visibleUgcDrawerTypes)
 
     LaunchedEffect(focusDrawerTrigger) {
         if (focusDrawerTrigger > 0) {
@@ -112,7 +113,7 @@ fun DrawerContent(
     var isFirstLaunch by remember { mutableStateOf(true) }
 
     LaunchedEffect(highlightedItem) {
-        val isNetworkItem = highlightedItem in listOf(
+        val isNetworkItem = highlightedItem.ugcType != null || highlightedItem in listOf(
             DrawerItem.Home,
             DrawerItem.Popular,
             DrawerItem.Dynamics,
@@ -274,7 +275,7 @@ fun DrawerContent(
             DrawerItem.Playlist.takeIf { showPlaylist },
             DrawerItem.UGC.takeIf { showUgc },
             DrawerItem.PGC.takeIf { showPgc },
-        )
+        ) + DrawerItem.entries.filter { it.ugcType != null && it.ugcType.name in visibleUgcTypes }
         LazyColumn(
             modifier = Modifier
                 .focusRequester(drawerFocusRequester)
@@ -348,7 +349,8 @@ fun DrawerContent(
 
 enum class DrawerItem(
     val displayName: String,
-    val displayIcon: ImageVector
+    val displayIcon: ImageVector,
+    val ugcType: dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2? = null
 ) {
     User(displayName = "點擊登入", displayIcon = Icons.Default.AccountCircle),
     Search(displayName = "搜尋", displayIcon = Icons.Default.Search),
@@ -359,7 +361,38 @@ enum class DrawerItem(
     Playlist(displayName = "播放清單", displayIcon = Icons.AutoMirrored.Rounded.PlaylistPlay),
     UGC(displayName = "UGC", displayIcon = Icons.Default.OndemandVideo),
     PGC(displayName = "PGC", displayIcon = Icons.Default.Movie),
-    Settings(displayName = "設定", displayIcon = Icons.Default.Settings), ;
+    UgcDouga("動畫", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Douga),
+    UgcGame("遊戲", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Game),
+    UgcKichiku("鬼畜", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Kichiku),
+    UgcMusic("音樂", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Music),
+    UgcDance("舞蹈", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Dance),
+    UgcCinephile("影視", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Cinephile),
+    UgcEnt("娛樂", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Ent),
+    UgcKnowledge("知識", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Knowledge),
+    UgcTech("科技數碼", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Tech),
+    UgcInformation("資訊", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Information),
+    UgcFood("美食", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Food),
+    UgcShortPlay("小劇場", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Shortplay),
+    UgcCar("汽車", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Car),
+    UgcFashion("時尚美妝", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Fashion),
+    UgcSports("體育運動", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Sports),
+    UgcAnimal("動物", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Animal),
+    UgcVlog("VLOG", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Vlog),
+    UgcPainting("繪畫", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Painting),
+    UgcAi("人工智能", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Ai),
+    UgcHome("家裝房產", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Home),
+    UgcOutdoors("戶外潮流", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Outdoors),
+    UgcGym("健身", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Gym),
+    UgcHandmake("手工", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Handmake),
+    UgcTravel("旅遊出行", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Travel),
+    UgcRural("三農", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Rural),
+    UgcParenting("親子", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Parenting),
+    UgcHealth("健康", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Health),
+    UgcEmotion("情感", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Emotion),
+    UgcLifeJoy("生活興趣", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeJoy),
+    UgcLifeExperience("生活經驗", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.LifeExperience),
+    UgcMysticism("玄學", Icons.Default.OndemandVideo, dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.Mysticism),
+    Settings(displayName = "設定", displayIcon = Icons.Default.Settings);
 }
 
 @Preview(device = "id:tv_1080p")

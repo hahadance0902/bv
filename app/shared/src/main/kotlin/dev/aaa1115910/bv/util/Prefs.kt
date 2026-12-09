@@ -23,6 +23,7 @@ import dev.aaa1115910.bv.player.entity.DanmakuType
 import dev.aaa1115910.bv.player.entity.PlayMode
 import dev.aaa1115910.bv.player.entity.Resolution
 import dev.aaa1115910.bv.player.entity.VideoCodec
+import kotlinx.coroutines.flow.map
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -489,6 +490,21 @@ object Prefs {
         }
     val useConsistentUserAgentFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefUseConsistentUserAgentRequest)
+
+    var visibleUgcDrawerTypes: Set<String>
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefVisibleUgcDrawerTypesRequest).first()
+                .split(",").filter { it.isNotBlank() }.toSet()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(
+                PrefKeys.prefVisibleUgcDrawerTypesKey,
+                value.filter { it.isNotBlank() }.joinToString(",")
+            )
+        }
+    val visibleUgcDrawerTypesFlow: Flow<Set<String>>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefVisibleUgcDrawerTypesRequest)
+            .map { raw -> raw.split(",").filter { it.isNotBlank() }.toSet() }
 }
 
 object PrefKeys {
@@ -554,6 +570,7 @@ object PrefKeys {
     val prefHideDrawerWhenContentFocusedKey = booleanPreferencesKey("tv_hide_drawer_on_content")
     val prefFallbackBackupCdnOn403Key = booleanPreferencesKey("fallback_backup_cdn_on_403")
     val prefUseConsistentUserAgentKey = booleanPreferencesKey("use_consistent_user_agent")
+    val prefVisibleUgcDrawerTypesKey = stringPreferencesKey("tv_drawer_ugc_visible_types")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -631,4 +648,5 @@ object PrefKeys {
     val prefHideDrawerWhenContentFocusedRequest = PreferenceRequest(prefHideDrawerWhenContentFocusedKey, false)
     val prefFallbackBackupCdnOn403Request = PreferenceRequest(prefFallbackBackupCdnOn403Key, true)
     val prefUseConsistentUserAgentRequest = PreferenceRequest(prefUseConsistentUserAgentKey, true)
+    val prefVisibleUgcDrawerTypesRequest = PreferenceRequest(prefVisibleUgcDrawerTypesKey, "")
 }

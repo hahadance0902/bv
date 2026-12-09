@@ -136,18 +136,34 @@ data class PlayData(
             }
             val needPay = playUrlData.isPreview == 1
 
-            val dashVideos = videos.map {
-                DashVideo(
-                    quality = it.id,
-                    baseUrl = it.baseUrl,
-                    bandwidth = it.bandwidth,
-                    codecId = it.id,
-                    width = it.width,
-                    height = it.height,
-                    frameRate = it.frameRate,
-                    backUrl = it.backupUrl,
-                    codecs = it.codecs
-                )
+            val dashVideos = if (videos.isNotEmpty()) {
+                videos.map {
+                    DashVideo(
+                        quality = it.id,
+                        baseUrl = it.baseUrl,
+                        bandwidth = it.bandwidth,
+                        codecId = it.id,
+                        width = it.width,
+                        height = it.height,
+                        frameRate = it.frameRate,
+                        backUrl = it.backupUrl,
+                        codecs = it.codecs
+                    )
+                }
+            } else {
+                playUrlData.durl.take(1).map { durl ->
+                    DashVideo(
+                        quality = playUrlData.quality,
+                        baseUrl = durl.url,
+                        bandwidth = 0,
+                        codecId = playUrlData.videoCodecId,
+                        width = 0,
+                        height = 0,
+                        frameRate = "",
+                        backUrl = durl.backupUrl,
+                        codecs = null
+                    )
+                }
             }
             val dashAudios = audios?.map {
                 DashAudio(

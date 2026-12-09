@@ -64,6 +64,7 @@ import dev.aaa1115910.bv.tv.screens.main.PopularContent
 import dev.aaa1115910.bv.tv.screens.main.WatchHistoryScreen
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.tv.screens.main.PgcContent
+import dev.aaa1115910.bv.tv.screens.main.StandaloneUgcContent
 import dev.aaa1115910.bv.tv.screens.main.UgcContent
 import dev.aaa1115910.bv.tv.screens.search.SearchInputScreen
 import dev.aaa1115910.bv.util.fException
@@ -101,6 +102,9 @@ fun MainScreen(
     val watchHistoryFocusRequester = remember { FocusRequester() }
     val playlistFocusRequester = remember { FocusRequester() }
     val drawerFocusRequester = remember { FocusRequester() }
+    val ugcDrawerFocusRequesters = remember {
+        DrawerItem.entries.filter { it.ugcType != null }.associateWith { FocusRequester() }
+    }
     var isDrawerFocused by remember { mutableStateOf(false) }
     var isTabMoving by remember { mutableStateOf(false) }
     var focusDrawerTrigger by remember { mutableIntStateOf(0) }
@@ -140,7 +144,11 @@ fun MainScreen(
                 DrawerItem.UGC -> ugcFocusRequester.requestFocus()
                 DrawerItem.PGC -> pgcFocusRequester.requestFocus()
                 DrawerItem.Search -> searchFocusRequester.requestFocus()
-                else -> {}
+                else -> {
+                    if (selectedDrawerItem.ugcType != null) {
+                        ugcDrawerFocusRequesters[selectedDrawerItem]?.requestFocus()
+                    }
+                }
             }
         }
     }
@@ -187,7 +195,11 @@ fun MainScreen(
                     DrawerItem.UGC, DrawerItem.PGC -> {
                         refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
                     }
-                    else -> {}
+                    else -> {
+                        if (item.ugcType != null) {
+                            refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
+                        }
+                    }
                 }
             },
             onSearchClick = {
@@ -216,7 +228,7 @@ fun MainScreen(
 
             visitedScreens.forEach { screen ->
                 val isActive = screen == activeScreen && !isTabMoving
-                val keyCounter = if (screen == DrawerItem.UGC || screen == DrawerItem.PGC) 0 else (refreshCounters[screen] ?: 0)
+                val keyCounter = if (screen == DrawerItem.UGC || screen == DrawerItem.PGC || screen.ugcType != null) 0 else (refreshCounters[screen] ?: 0)
                 androidx.compose.runtime.key(screen, keyCounter) {
                     Box(
                         modifier = Modifier
@@ -246,7 +258,16 @@ fun MainScreen(
                                 defaultFocusRequester = searchFocusRequester,
                                 focusInputTrigger = searchInputFocusTrigger
                             )
-                            else -> {}
+                            else -> {
+                                val ugcType = screen.ugcType
+                                if (ugcType != null) {
+                                    StandaloneUgcContent(
+                                        ugcType = ugcType,
+                                        navFocusRequester = ugcDrawerFocusRequesters[screen]!!,
+                                        refreshTrigger = refreshCounters[screen] ?: 0
+                                    )
+                                }
+                            }
                         }
                     }
                 }

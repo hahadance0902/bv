@@ -143,13 +143,15 @@ private fun DrawerVisibilityDialog(
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(Prefs.showDrawerPlaylist)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(Prefs.showDrawerUgc)
     val showPgc by Prefs.showDrawerPgcFlow.collectAsState(Prefs.showDrawerPgc)
+    val visibleUgcTypes by Prefs.visibleUgcDrawerTypesFlow.collectAsState(Prefs.visibleUgcDrawerTypes)
 
+    val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
     }
 
-    val items = listOf(
+    val baseItems = listOf(
         Triple("點擊登入", showUser) { v: Boolean -> Prefs.showDrawerUser = v },
         Triple("搜尋", showSearch) { v: Boolean -> Prefs.showDrawerSearch = v },
         Triple("首頁", showHome) { v: Boolean -> Prefs.showDrawerHome = v },
@@ -160,6 +162,21 @@ private fun DrawerVisibilityDialog(
         Triple("UGC", showUgc) { v: Boolean -> Prefs.showDrawerUgc = v },
         Triple("PGC", showPgc) { v: Boolean -> Prefs.showDrawerPgc = v },
     )
+    val ugcItems = dev.aaa1115910.biliapi.entity.ugc.UgcTypeV2.entries.map { ugcType ->
+        val name = dev.aaa1115910.bv.tv.component.UgcTopNavItem.entries
+            .firstOrNull { it.ugcType == ugcType }
+            ?.getDisplayName(context)
+            ?: ugcType.name
+        val checked = ugcType.name in visibleUgcTypes
+        Triple("UGC：$name", checked) { v: Boolean ->
+            Prefs.visibleUgcDrawerTypes = if (v) {
+                visibleUgcTypes + ugcType.name
+            } else {
+                visibleUgcTypes - ugcType.name
+            }
+        }
+    }
+    val items = baseItems + ugcItems
 
     TvAlertDialog(
         onDismissRequest = onDismiss,
