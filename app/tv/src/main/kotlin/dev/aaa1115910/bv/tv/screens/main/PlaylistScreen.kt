@@ -46,7 +46,8 @@ import dev.aaa1115910.bv.tv.component.videocard.SmallVideoCard
 @Composable
 fun PlaylistScreen(
     modifier: Modifier = Modifier,
-    defaultFocusRequester: FocusRequester = remember { FocusRequester() }
+    defaultFocusRequester: FocusRequester = remember { FocusRequester() },
+    isActive: Boolean = true
 ) {
     val context = LocalContext.current
     val playlists by LocalLibraryRepository.playlistsFlow.collectAsState()
@@ -64,7 +65,7 @@ fun PlaylistScreen(
     }
 
     if (selectedGroup != null) {
-        BackHandler {
+        BackHandler(enabled = isActive) {
             selectedGroupId = null
         }
 

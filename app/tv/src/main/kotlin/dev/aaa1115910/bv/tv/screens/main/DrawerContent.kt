@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -115,23 +116,18 @@ fun NavigationDrawerScope.DrawerContent(
         )
         if (isFirstLaunch) {
             isFirstLaunch = false
+            onHighlightedItemChanged(highlightedItem)
             onDrawerItemChanged(highlightedItem)
             tabMoved = true
             onTabMoving(false)
             return@LaunchedEffect
         }
-        if (isNetworkItem) {
-            tabMoved = false
-            onTabMoving(true)
-            delay(250L)
-            onDrawerItemChanged(highlightedItem)
-            tabMoved = true
-            onTabMoving(false)
-        } else {
-            onDrawerItemChanged(highlightedItem)
-            tabMoved = true
-            onTabMoving(false)
-        }
+        tabMoved = false
+        delay(if (isNetworkItem) 350L else 150L)
+        onHighlightedItemChanged(highlightedItem)
+        onDrawerItemChanged(highlightedItem)
+        tabMoved = true
+        onTabMoving(false)
     }
 
     Column(
@@ -164,7 +160,6 @@ fun NavigationDrawerScope.DrawerContent(
                     .onFocusChanged {
                         if (it.hasFocus) {
                             highlightedItem = DrawerItem.User
-                            onHighlightedItemChanged(DrawerItem.User)
                         }
                     },
                 onClick = {
@@ -229,42 +224,40 @@ fun NavigationDrawerScope.DrawerContent(
                 .focusRestorer(centerFocusRequester),
             verticalArrangement = Arrangement.Center
         ) {
-            visibleItems.forEachIndexed { index, item ->
-                item {
-                    NavigationDrawerItem(
-                        modifier = Modifier
-                            .focusRequester(itemFocusRequesters[item]!!)
-                            .onFocusChanged {
-                                if (it.hasFocus) {
-                                    selectedItem = item
-                                    highlightedItem = item
-                                    onHighlightedItemChanged(item)
-                                }
+            itemsIndexed(visibleItems, key = { _, item -> item }) { index, item ->
+                NavigationDrawerItem(
+                    modifier = Modifier
+                        .focusRequester(itemFocusRequesters[item]!!)
+                        .onFocusChanged {
+                            if (it.hasFocus) {
+                                selectedItem = item
+                                highlightedItem = item
                             }
-                            .ifElse(
-                                item == DrawerItem.Home || (!showHome && index == 0),
-                                Modifier.focusRequester(centerFocusRequester)
-                            ),
-                        onClick = {
-                            selectedItem = item
-                            highlightedItem = item
-                            onHighlightedItemChanged(item)
-                            if (item == DrawerItem.Search) {
-                                onSearchClick()
-                            } else {
-                                onDrawerItemRefresh(item)
-                            }
-                        },
-                        selected = selectedItem == item,
-                        leadingContent = {
-                            Icon(
-                                imageVector = item.displayIcon,
-                                contentDescription = null
-                            )
                         }
-                    ) {
-                        Text(text = item.displayName)
+                        .ifElse(
+                            item == DrawerItem.Home || (!showHome && index == 0),
+                            Modifier.focusRequester(centerFocusRequester)
+                        ),
+                    onClick = {
+                        selectedItem = item
+                        highlightedItem = item
+                        onHighlightedItemChanged(item)
+                        onDrawerItemChanged(item)
+                        if (item == DrawerItem.Search) {
+                            onSearchClick()
+                        } else {
+                            onDrawerItemRefresh(item)
+                        }
+                    },
+                    selected = selectedItem == item,
+                    leadingContent = {
+                        Icon(
+                            imageVector = item.displayIcon,
+                            contentDescription = null
+                        )
                     }
+                ) {
+                    Text(text = item.displayName)
                 }
             }
         }
@@ -274,7 +267,6 @@ fun NavigationDrawerScope.DrawerContent(
                 .onFocusChanged {
                     if (it.hasFocus) {
                         highlightedItem = DrawerItem.Settings
-                        onHighlightedItemChanged(DrawerItem.Settings)
                     }
                 },
             onClick = onOpenSettings,

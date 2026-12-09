@@ -147,28 +147,26 @@ fun <T> LazyListScope.gridItems(
     val size = data.count()
     val rows = if (size == 0) 0 else 1 + (size - 1) / columnCount
     items(rows, key = key) { rowIndex ->
-        LazyRow(
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
+            contentAlignment = Alignment.Center
         ) {
-            item {
-                Row(
-                    verticalAlignment = verticalAlignment,
-                    horizontalArrangement = horizontalArrangement,
-                    modifier = modifier
-                ) {
-                    for (columnIndex in 0 until columnCount) {
-                        val itemIndex = rowIndex * columnCount + columnIndex
-                        if (itemIndex < size) {
-                            Box(
-                                modifier = Modifier.weight(1F, fill = true),
-                                propagateMinConstraints = true
-                            ) {
-                                itemContent(itemIndex, data[itemIndex])
-                            }
-                        } else {
-                            Spacer(Modifier.weight(1F, fill = true))
+            Row(
+                verticalAlignment = verticalAlignment,
+                horizontalArrangement = horizontalArrangement,
+                modifier = modifier
+            ) {
+                for (columnIndex in 0 until columnCount) {
+                    val itemIndex = rowIndex * columnCount + columnIndex
+                    if (itemIndex < size) {
+                        Box(
+                            modifier = Modifier.weight(1F, fill = true),
+                            propagateMinConstraints = true
+                        ) {
+                            itemContent(itemIndex, data[itemIndex])
                         }
+                    } else {
+                        Spacer(Modifier.weight(1F, fill = true))
                     }
                 }
             }

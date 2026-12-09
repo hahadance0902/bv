@@ -25,10 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.NavigationDrawer
 import androidx.tv.material3.rememberDrawerState
@@ -89,10 +92,10 @@ fun MainScreen(
     val playlistFocusRequester = remember { FocusRequester() }
     val drawerFocusRequester = remember { FocusRequester() }
     var isDrawerFocused by remember { mutableStateOf(false) }
-    var isTabMoving by remember { mutableStateOf(false) }
     var focusDrawerTrigger by remember { mutableIntStateOf(0) }
     var searchInputFocusTrigger by remember { mutableIntStateOf(0) }
-    var refreshTrigger by remember { mutableIntStateOf(0) }
+    var visitedScreens by remember { mutableStateOf(emptySet<DrawerItem>()) }
+    var refreshCounters by remember { mutableStateOf(emptyMap<DrawerItem, Int>()) }
 
     val handleBack = {
         val shouldFocusDrawer = (highlightedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
@@ -148,8 +151,13 @@ fun MainScreen(
                 focusDrawerTrigger = focusDrawerTrigger,
                 onDrawerFocusChanged = { isDrawerFocused = it },
                 onHighlightedItemChanged = { highlightedDrawerItem = it },
-                onTabMoving = { isTabMoving = it },
-                onDrawerItemChanged = { selectedDrawerItem = it },
+                onTabMoving = { },
+                onDrawerItemChanged = { item ->
+                    selectedDrawerItem = item
+                    if (item != DrawerItem.User && item != DrawerItem.Settings && item !in visitedScreens) {
+                        visitedScreens = visitedScreens + item
+                    }
+                },
                 onDrawerItemRefresh = { item ->
                     if (item in listOf(
                             DrawerItem.Home,
@@ -159,7 +167,7 @@ fun MainScreen(
                             DrawerItem.PGC
                         )
                     ) {
-                        refreshTrigger++
+                        refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
                     }
                 },
                 onSearchClick = {
@@ -182,42 +190,37 @@ fun MainScreen(
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            val isNetworkItem = highlightedDrawerItem in listOf(
-                DrawerItem.Home,
-                DrawerItem.Popular,
-                DrawerItem.Dynamics,
-                DrawerItem.UGC,
-                DrawerItem.PGC
-            )
-            val isSettledMatch = highlightedDrawerItem == selectedDrawerItem && !isTabMoving
             val isNoContentDrawerItem = highlightedDrawerItem == DrawerItem.User ||
                     highlightedDrawerItem == DrawerItem.Settings
+            val activeScreen = if (isNoContentDrawerItem) null else selectedDrawerItem
 
-            if (isNoContentDrawerItem) {
-                // Keep right side empty on User / Settings
-            } else if (isNetworkItem && !isSettledMatch) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoadingTip()
-                }
-            } else {
-                val activeScreen = if (isNetworkItem) selectedDrawerItem else highlightedDrawerItem
-                androidx.compose.runtime.key(activeScreen, refreshTrigger) {
-                    when (activeScreen) {
-                        DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
-                        DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
-                        DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
-                        DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
-                        DrawerItem.Playlist -> PlaylistScreen(defaultFocusRequester = playlistFocusRequester)
-                        DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
-                        DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
-                        DrawerItem.Search -> SearchInputScreen(
-                            defaultFocusRequester = searchFocusRequester,
-                            focusInputTrigger = searchInputFocusTrigger
-                        )
-                        else -> {}
+            visitedScreens.forEach { screen ->
+                val isActive = screen == activeScreen
+                androidx.compose.runtime.key(screen, refreshCounters[screen] ?: 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .zIndex(if (isActive) 1f else 0f)
+                            .drawWithContent { if (isActive) drawContent() }
+                            .focusProperties { canFocus = isActive }
+                    ) {
+                        when (screen) {
+                            DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
+                            DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
+                            DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
+                            DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
+                            DrawerItem.Playlist -> PlaylistScreen(
+                                defaultFocusRequester = playlistFocusRequester,
+                                isActive = isActive
+                            )
+                            DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
+                            DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
+                            DrawerItem.Search -> SearchInputScreen(
+                                defaultFocusRequester = searchFocusRequester,
+                                focusInputTrigger = searchInputFocusTrigger
+                            )
+                            else -> {}
+                        }
                     }
                 }
             }
