@@ -220,7 +220,7 @@ suspend fun playAidDirectly(
         withContext(Dispatchers.Main) {
             VideoPlayerV3Activity.actionStart(
                 context = context,
-                aid = detail.aid,
+                avid = detail.aid,
                 cid = targetPage.cid,
                 title = detail.title,
                 partTitle = targetPage.title,
