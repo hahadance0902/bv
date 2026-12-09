@@ -62,9 +62,12 @@ fun NavigationDrawerScope.DrawerContent(
     avatar: String = "",
     username: String = "",
     drawerFocusRequester: FocusRequester = remember { FocusRequester() },
+    focusDrawerTrigger: Int = 0,
     onDrawerFocusChanged: (Boolean) -> Unit = {},
     onTabMoving: (Boolean) -> Unit = {},
     onDrawerItemChanged: (DrawerItem) -> Unit = {},
+    onDrawerItemRefresh: (DrawerItem) -> Unit = {},
+    onSearchClick: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onShowUserPanel: () -> Unit = {},
     onFocusToContent: () -> Unit = {},
@@ -72,6 +75,7 @@ fun NavigationDrawerScope.DrawerContent(
 ) {
     var selectedItem by remember { mutableStateOf(DrawerItem.Home) }
     val centerFocusRequester = remember { FocusRequester() }
+    val itemFocusRequesters = remember { DrawerItem.entries.associateWith { FocusRequester() } }
     var tabMoved by remember { mutableStateOf(true) }
 
     val showUser by Prefs.showDrawerUserFlow.collectAsState(initial = Prefs.showDrawerUser)
@@ -83,6 +87,15 @@ fun NavigationDrawerScope.DrawerContent(
     val showSearch by Prefs.showDrawerSearchFlow.collectAsState(initial = Prefs.showDrawerSearch)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(initial = Prefs.showDrawerUgc)
     val showPgc by Prefs.showDrawerPgcFlow.collectAsState(initial = Prefs.showDrawerPgc)
+
+    LaunchedEffect(focusDrawerTrigger) {
+        if (focusDrawerTrigger > 0) {
+            runCatching {
+                itemFocusRequesters[selectedItem]?.requestFocus()
+                    ?: drawerFocusRequester.requestFocus()
+            }
+        }
+    }
 
     LaunchedEffect(selectedItem) {
         tabMoved = false
@@ -99,7 +112,6 @@ fun NavigationDrawerScope.DrawerContent(
         modifier = modifier
             .fillMaxHeight()
             .padding(12.dp)
-            .focusRequester(drawerFocusRequester)
             .onFocusChanged { onDrawerFocusChanged(it.hasFocus) }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.isDpadRight()) {
@@ -172,19 +184,29 @@ fun NavigationDrawerScope.DrawerContent(
             DrawerItem.PGC.takeIf { showPgc },
         )
         LazyColumn(
-            modifier = Modifier.focusRestorer(centerFocusRequester),
+            modifier = Modifier
+                .focusRequester(drawerFocusRequester)
+                .focusRestorer(centerFocusRequester),
             verticalArrangement = Arrangement.Center
         ) {
             visibleItems.forEachIndexed { index, item ->
                 item {
                     NavigationDrawerItem(
                         modifier = Modifier
+                            .focusRequester(itemFocusRequesters[item]!!)
                             .onFocusChanged { if (it.hasFocus) selectedItem = item }
                             .ifElse(
                                 item == DrawerItem.Home || (!showHome && index == 0),
                                 Modifier.focusRequester(centerFocusRequester)
                             ),
-                        onClick = { selectedItem = item },
+                        onClick = {
+                            selectedItem = item
+                            if (item == DrawerItem.Search) {
+                                onSearchClick()
+                            } else {
+                                onDrawerItemRefresh(item)
+                            }
+                        },
                         selected = selectedItem == item,
                         leadingContent = {
                             Icon(

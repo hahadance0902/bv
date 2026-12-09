@@ -97,37 +97,6 @@ import org.koin.androidx.compose.koinViewModel
 fun UgcContent(
     modifier: Modifier = Modifier,
     navFocusRequester: FocusRequester,
-    ugcDougaViewModel: UgcDougaViewModel = koinViewModel(),
-    ugcGameViewModel: UgcGameViewModel = koinViewModel(),
-    ugcKichikuViewModel: UgcKichikuViewModel = koinViewModel(),
-    ugcMusicViewModel: UgcMusicViewModel = koinViewModel(),
-    ugcDanceViewModel: UgcDanceViewModel = koinViewModel(),
-    ugcCinephileViewModel: UgcCinephileViewModel = koinViewModel(),
-    ugcEntViewModel: UgcEntViewModel = koinViewModel(),
-    ugcKnowledgeViewModel: UgcKnowledgeViewModel = koinViewModel(),
-    ugcTechViewModel: UgcTechViewModel = koinViewModel(),
-    ugcInformationViewModel: UgcInformationViewModel = koinViewModel(),
-    ugcFoodViewModel: UgcFoodViewModel = koinViewModel(),
-    ugcShortplayViewModel: UgcShortplayViewModel = koinViewModel(),
-    ugcCarViewModel: UgcCarViewModel = koinViewModel(),
-    ugcFashionViewModel: UgcFashionViewModel = koinViewModel(),
-    ugcSportsViewModel: UgcSportsViewModel = koinViewModel(),
-    ugcAnimalViewModel: UgcAnimalViewModel = koinViewModel(),
-    ugcVlogViewModel: UgcVlogViewModel = koinViewModel(),
-    ugcPaintingViewModel: UgcPaintingViewModel = koinViewModel(),
-    ugcAiViewModel: UgcAiViewModel = koinViewModel(),
-    ugcHomeViewModel: UgcHomeViewModel = koinViewModel(),
-    ugcOutdoorsViewModel: UgcOutdoorsViewModel = koinViewModel(),
-    ugcGymViewModel: UgcGymViewModel = koinViewModel(),
-    ugcHandmakeViewModel: UgcHandmakeViewModel = koinViewModel(),
-    ugcTravelViewModel: UgcTravelViewModel = koinViewModel(),
-    ugcRuralViewModel: UgcRuralViewModel = koinViewModel(),
-    ugcParentingViewModel: UgcParentingViewModel = koinViewModel(),
-    ugcHealthViewModel: UgcHealthViewModel = koinViewModel(),
-    ugcEmotionViewModel: UgcEmotionViewModel = koinViewModel(),
-    ugcLifeJoyViewModel: UgcLifeJoyViewModel = koinViewModel(),
-    ugcLifeExperienceViewModel: UgcLifeExperienceViewModel = koinViewModel(),
-    ugcMysticismViewModel: UgcMysticismViewModel = koinViewModel(),
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("UgcContent")
@@ -166,10 +135,12 @@ fun UgcContent(
 
     var selectedTab by remember { mutableStateOf(UgcTopNavItem.Douga) }
     var focusOnContent by remember { mutableStateOf(false) }
+    var isReady by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableStateOf(0) }
 
-    //启动时刷新数据
     LaunchedEffect(Unit) {
-
+        kotlinx.coroutines.yield()
+        isReady = true
     }
 
     BackHandler(focusOnContent) {
@@ -213,6 +184,16 @@ fun UgcContent(
         }
     }
 
+    if (!isReady) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            dev.aaa1115910.bv.tv.component.LoadingTip()
+        }
+        return
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -224,40 +205,8 @@ fun UgcContent(
                 onSelectedChanged = { nav ->
                     selectedTab = nav as UgcTopNavItem
                 },
-                onClick = { nav ->
-                    when (nav) {
-                        UgcTopNavItem.Douga -> ugcDougaViewModel.reloadAll()
-                        UgcTopNavItem.Game -> ugcGameViewModel.reloadAll()
-                        UgcTopNavItem.Kichiku -> ugcKichikuViewModel.reloadAll()
-                        UgcTopNavItem.Music -> ugcMusicViewModel.reloadAll()
-                        UgcTopNavItem.Dance -> ugcDanceViewModel.reloadAll()
-                        UgcTopNavItem.Cinephile -> ugcCinephileViewModel.reloadAll()
-                        UgcTopNavItem.Ent -> ugcEntViewModel.reloadAll()
-                        UgcTopNavItem.Knowledge -> ugcKnowledgeViewModel.reloadAll()
-                        UgcTopNavItem.Tech -> ugcTechViewModel.reloadAll()
-                        UgcTopNavItem.Information -> ugcInformationViewModel.reloadAll()
-                        UgcTopNavItem.Food -> ugcFoodViewModel.reloadAll()
-                        UgcTopNavItem.ShortPlay -> ugcShortplayViewModel.reloadAll()
-                        UgcTopNavItem.Car -> ugcCarViewModel.reloadAll()
-                        UgcTopNavItem.Fashion -> ugcFashionViewModel.reloadAll()
-                        UgcTopNavItem.Sports -> ugcSportsViewModel.reloadAll()
-                        UgcTopNavItem.Animal -> ugcAnimalViewModel.reloadAll()
-                        UgcTopNavItem.Vlog -> ugcVlogViewModel.reloadAll()
-                        UgcTopNavItem.Painting -> ugcPaintingViewModel.reloadAll()
-                        UgcTopNavItem.Ai -> ugcAiViewModel.reloadAll()
-                        UgcTopNavItem.Home -> ugcHomeViewModel.reloadAll()
-                        UgcTopNavItem.Outdoors -> ugcOutdoorsViewModel.reloadAll()
-                        UgcTopNavItem.Gym -> ugcGymViewModel.reloadAll()
-                        UgcTopNavItem.Handmake -> ugcHandmakeViewModel.reloadAll()
-                        UgcTopNavItem.Travel -> ugcTravelViewModel.reloadAll()
-                        UgcTopNavItem.Rural -> ugcRuralViewModel.reloadAll()
-                        UgcTopNavItem.Parenting -> ugcParentingViewModel.reloadAll()
-                        UgcTopNavItem.Health -> ugcHealthViewModel.reloadAll()
-                        UgcTopNavItem.Emotion -> ugcEmotionViewModel.reloadAll()
-                        UgcTopNavItem.LifeJoy -> ugcLifeJoyViewModel.reloadAll()
-                        UgcTopNavItem.LifeExperience -> ugcLifeExperienceViewModel.reloadAll()
-                        UgcTopNavItem.Mysticism -> ugcMysticismViewModel.reloadAll()
-                    }
+                onClick = { _ ->
+                    refreshKey++
                 }
             )
         }
@@ -267,52 +216,54 @@ fun UgcContent(
                 .padding(innerPadding)
                 .onFocusChanged { focusOnContent = it.hasFocus }
         ) {
-            AnimatedContent(
-                targetState = selectedTab,
-                label = "ugc animated content",
-                transitionSpec = {
-                    val coefficient = 10
-                    if (targetState.ordinal < initialState.ordinal) {
-                        fadeIn() + slideInHorizontally { -it / coefficient } togetherWith
-                                fadeOut() + slideOutHorizontally { it / coefficient }
-                    } else {
-                        fadeIn() + slideInHorizontally { it / coefficient } togetherWith
-                                fadeOut() + slideOutHorizontally { -it / coefficient }
+            androidx.compose.runtime.key(refreshKey) {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    label = "ugc animated content",
+                    transitionSpec = {
+                        val coefficient = 10
+                        if (targetState.ordinal < initialState.ordinal) {
+                            fadeIn() + slideInHorizontally { -it / coefficient } togetherWith
+                                    fadeOut() + slideOutHorizontally { it / coefficient }
+                        } else {
+                            fadeIn() + slideInHorizontally { it / coefficient } togetherWith
+                                    fadeOut() + slideOutHorizontally { -it / coefficient }
+                        }
                     }
-                }
-            ) { screen ->
-                when (screen) {
-                    UgcTopNavItem.Douga -> DougaContent(lazyListState = dougaState)
-                    UgcTopNavItem.Game -> GameContent(lazyListState = gameState)
-                    UgcTopNavItem.Kichiku -> KichikuContent(lazyListState = kichikuState)
-                    UgcTopNavItem.Music -> MusicContent(lazyListState = musicState)
-                    UgcTopNavItem.Dance -> DanceContent(lazyListState = danceState)
-                    UgcTopNavItem.Cinephile -> CinephileContent(lazyListState = cinephileState)
-                    UgcTopNavItem.Ent -> EntContent(lazyListState = entState)
-                    UgcTopNavItem.Knowledge -> KnowledgeContent(lazyListState = knowledgeState)
-                    UgcTopNavItem.Tech -> TechContent(lazyListState = techState)
-                    UgcTopNavItem.Information -> InformationContent(lazyListState = informationState)
-                    UgcTopNavItem.Food -> FoodContent(lazyListState = foodState)
-                    UgcTopNavItem.ShortPlay -> ShortPlayContent(lazyListState = shortPlayState)
-                    UgcTopNavItem.Car -> CarContent(lazyListState = carState)
-                    UgcTopNavItem.Fashion -> FashionContent(lazyListState = fashionState)
-                    UgcTopNavItem.Sports -> SportsContent(lazyListState = sportsState)
-                    UgcTopNavItem.Animal -> AnimalContent(lazyListState = animalState)
-                    UgcTopNavItem.Vlog -> VlogContent(lazyListState = vlogState)
-                    UgcTopNavItem.Painting -> PaintingContent(lazyListState = paintingState)
-                    UgcTopNavItem.Ai -> AiContent(lazyListState = aiState)
-                    UgcTopNavItem.Home -> HomeContent(lazyListState = homeState)
-                    UgcTopNavItem.Outdoors -> OutdoorsContent(lazyListState = outdoorsState)
-                    UgcTopNavItem.Gym -> GymContent(lazyListState = gymState)
-                    UgcTopNavItem.Handmake -> HandmakeContent(lazyListState = handmakeState)
-                    UgcTopNavItem.Travel -> TravelContent(lazyListState = travelState)
-                    UgcTopNavItem.Rural -> RuralContent(lazyListState = ruralState)
-                    UgcTopNavItem.Parenting -> ParentingContent(lazyListState = parentingState)
-                    UgcTopNavItem.Health -> HealthContent(lazyListState = healthState)
-                    UgcTopNavItem.Emotion -> EmotionContent(lazyListState = emotionState)
-                    UgcTopNavItem.LifeJoy -> LifeJoyContent(lazyListState = lifeJoyState)
-                    UgcTopNavItem.LifeExperience -> LifeExperienceContent(lazyListState = lifeExperienceState)
-                    UgcTopNavItem.Mysticism -> MysticismContent(lazyListState = mysticismState)
+                ) { screen ->
+                    when (screen) {
+                        UgcTopNavItem.Douga -> DougaContent(lazyListState = dougaState)
+                        UgcTopNavItem.Game -> GameContent(lazyListState = gameState)
+                        UgcTopNavItem.Kichiku -> KichikuContent(lazyListState = kichikuState)
+                        UgcTopNavItem.Music -> MusicContent(lazyListState = musicState)
+                        UgcTopNavItem.Dance -> DanceContent(lazyListState = danceState)
+                        UgcTopNavItem.Cinephile -> CinephileContent(lazyListState = cinephileState)
+                        UgcTopNavItem.Ent -> EntContent(lazyListState = entState)
+                        UgcTopNavItem.Knowledge -> KnowledgeContent(lazyListState = knowledgeState)
+                        UgcTopNavItem.Tech -> TechContent(lazyListState = techState)
+                        UgcTopNavItem.Information -> InformationContent(lazyListState = informationState)
+                        UgcTopNavItem.Food -> FoodContent(lazyListState = foodState)
+                        UgcTopNavItem.ShortPlay -> ShortPlayContent(lazyListState = shortPlayState)
+                        UgcTopNavItem.Car -> CarContent(lazyListState = carState)
+                        UgcTopNavItem.Fashion -> FashionContent(lazyListState = fashionState)
+                        UgcTopNavItem.Sports -> SportsContent(lazyListState = sportsState)
+                        UgcTopNavItem.Animal -> AnimalContent(lazyListState = animalState)
+                        UgcTopNavItem.Vlog -> VlogContent(lazyListState = vlogState)
+                        UgcTopNavItem.Painting -> PaintingContent(lazyListState = paintingState)
+                        UgcTopNavItem.Ai -> AiContent(lazyListState = aiState)
+                        UgcTopNavItem.Home -> HomeContent(lazyListState = homeState)
+                        UgcTopNavItem.Outdoors -> OutdoorsContent(lazyListState = outdoorsState)
+                        UgcTopNavItem.Gym -> GymContent(lazyListState = gymState)
+                        UgcTopNavItem.Handmake -> HandmakeContent(lazyListState = handmakeState)
+                        UgcTopNavItem.Travel -> TravelContent(lazyListState = travelState)
+                        UgcTopNavItem.Rural -> RuralContent(lazyListState = ruralState)
+                        UgcTopNavItem.Parenting -> ParentingContent(lazyListState = parentingState)
+                        UgcTopNavItem.Health -> HealthContent(lazyListState = healthState)
+                        UgcTopNavItem.Emotion -> EmotionContent(lazyListState = emotionState)
+                        UgcTopNavItem.LifeJoy -> LifeJoyContent(lazyListState = lifeJoyState)
+                        UgcTopNavItem.LifeExperience -> LifeExperienceContent(lazyListState = lifeExperienceState)
+                        UgcTopNavItem.Mysticism -> MysticismContent(lazyListState = mysticismState)
+                    }
                 }
             }
         }

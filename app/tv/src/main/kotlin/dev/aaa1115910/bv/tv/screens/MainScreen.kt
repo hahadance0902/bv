@@ -15,10 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +33,7 @@ import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.NavigationDrawer
 import androidx.tv.material3.rememberDrawerState
 import dev.aaa1115910.bv.R
+import dev.aaa1115910.bv.tv.component.LoadingTip
 import dev.aaa1115910.bv.tv.component.UserPanel
 import dev.aaa1115910.bv.tv.activities.settings.SettingsActivity
 import dev.aaa1115910.bv.tv.activities.user.FavoriteActivity
@@ -88,12 +89,15 @@ fun MainScreen(
     val drawerFocusRequester = remember { FocusRequester() }
     var isDrawerFocused by remember { mutableStateOf(false) }
     var isTabMoving by remember { mutableStateOf(false) }
+    var focusDrawerTrigger by remember { mutableIntStateOf(0) }
+    var searchInputFocusTrigger by remember { mutableIntStateOf(0) }
+    var refreshTrigger by remember { mutableIntStateOf(0) }
 
     val handleBack = {
         val shouldFocusDrawer = (selectedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
                 (Prefs.doubleBackExitOnDrawer && !isDrawerFocused)
         if (shouldFocusDrawer) {
-            runCatching { drawerFocusRequester.requestFocus() }
+            focusDrawerTrigger++
         } else {
             val currentTime = System.currentTimeMillis()
             if (currentTime - lastPressBack < 1000 * 3) {
@@ -123,11 +127,7 @@ fun MainScreen(
     }
 
     LaunchedEffect(Unit) {
-        runCatching {
-            drawerFocusRequester.requestFocus()
-        }.onFailure {
-            logger.fException(it) { "request default focus requester failed" }
-        }
+        focusDrawerTrigger++
     }
 
     BackHandler {
@@ -144,9 +144,25 @@ fun MainScreen(
                 //avatar = "https://i2.hdslb.com/bfs/face/ef0457addb24141e15dfac6fbf45293ccf1e32ab.jpg",
                 //username = "碧诗",
                 drawerFocusRequester = drawerFocusRequester,
+                focusDrawerTrigger = focusDrawerTrigger,
                 onDrawerFocusChanged = { isDrawerFocused = it },
                 onTabMoving = { isTabMoving = it },
                 onDrawerItemChanged = { selectedDrawerItem = it },
+                onDrawerItemRefresh = { item ->
+                    if (item in listOf(
+                            DrawerItem.Home,
+                            DrawerItem.Popular,
+                            DrawerItem.Dynamics,
+                            DrawerItem.UGC,
+                            DrawerItem.PGC
+                        )
+                    ) {
+                        refreshTrigger++
+                    }
+                },
+                onSearchClick = {
+                    searchInputFocusTrigger++
+                },
                 onOpenSettings = {
                     context.startActivity(Intent(context, SettingsActivity::class.java))
                 },
@@ -178,16 +194,21 @@ fun MainScreen(
                     }
                 }
             ) { screen ->
-                when (screen) {
-                    DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
-                    DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
-                    DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
-                    DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
-                    DrawerItem.Playlist -> PlaylistScreen(defaultFocusRequester = playlistFocusRequester)
-                    DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
-                    DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
-                    DrawerItem.Search -> SearchInputScreen(defaultFocusRequester = searchFocusRequester)
-                    else -> {}
+                androidx.compose.runtime.key(refreshTrigger) {
+                    when (screen) {
+                        DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
+                        DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
+                        DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
+                        DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
+                        DrawerItem.Playlist -> PlaylistScreen(defaultFocusRequester = playlistFocusRequester)
+                        DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
+                        DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
+                        DrawerItem.Search -> SearchInputScreen(
+                            defaultFocusRequester = searchFocusRequester,
+                            focusInputTrigger = searchInputFocusTrigger
+                        )
+                        else -> {}
+                    }
                 }
             }
 
@@ -203,7 +224,7 @@ fun MainScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    CircularProgressIndicator()
+                    LoadingTip()
                 }
             }
 

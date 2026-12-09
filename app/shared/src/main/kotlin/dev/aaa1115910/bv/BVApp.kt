@@ -67,6 +67,20 @@ class BVApp : Application() {
         }
         initFirebase()
         LogCatcherUtil.installLogCatcher()
+        dev.aaa1115910.bv.util.ToastHook.onToast = { message ->
+            if (Prefs.autoSaveCrashLog && (
+                    message.contains("失敗") ||
+                        message.contains("錯誤") ||
+                        message.contains("異常") ||
+                        message.contains("403") ||
+                        message.contains("567") ||
+                        message.contains("error", ignoreCase = true) ||
+                        message.contains("failed", ignoreCase = true)
+                    )
+            ) {
+                LogCatcherUtil.saveToastErrorAsync(message)
+            }
+        }
         initApiConfig()
         initRepository()
         initProxy()

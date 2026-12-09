@@ -37,6 +37,7 @@ fun OtherSetting(
 
     var showFps by remember { mutableStateOf(Prefs.showFps) }
     var updateAlpha by remember { mutableStateOf(Prefs.updateAlpha) }
+    var autoSaveCrashLog by remember { mutableStateOf(Prefs.autoSaveCrashLog) }
     var enableFfmpegAudioRenderer by remember { mutableStateOf(Prefs.enableFfmpegAudioRenderer) }
 
     Column(
@@ -86,6 +87,17 @@ fun OtherSetting(
                     onCheckedChange = {
                         updateAlpha = it
                         Prefs.updateAlpha = it
+                    }
+                )
+            }
+            item {
+                SettingSwitchListItem(
+                    title = "自動儲存當機日誌",
+                    supportText = "開啟後，發生當機或錯誤提示時自動將日誌儲存至下載目錄下的 bv 資料夾",
+                    checked = autoSaveCrashLog,
+                    onCheckedChange = {
+                        autoSaveCrashLog = it
+                        Prefs.autoSaveCrashLog = it
                     }
                 )
             }

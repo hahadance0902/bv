@@ -69,6 +69,10 @@ object OkHttpUtil {
                         .build()
                     response = chain.proceed(retryRequest)
                 } else if (response.code == 403) {
+                    android.util.Log.w(
+                        "OkHttp403",
+                        "HTTP 403 on ${request.url.host}${request.url.encodedPath} ua=${request.header("User-Agent")} referer=${request.header("Referer")} range=${request.header("Range")}"
+                    )
                     val browserUa =
                         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
                     val attempts = listOf(
@@ -103,6 +107,10 @@ object OkHttpUtil {
                         val retryReq = attempts[idx % attempts.size]
                         response.close()
                         response = chain.proceed(retryReq)
+                        android.util.Log.w(
+                            "OkHttp403",
+                            "Retry #${idx + 1} on ${retryReq.url.host} -> code=${response.code}"
+                        )
                         if (response.code != 403) break
                     }
                 }

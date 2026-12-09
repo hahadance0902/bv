@@ -49,12 +49,6 @@ import org.koin.androidx.compose.koinViewModel
 fun PgcContent(
     modifier: Modifier = Modifier,
     navFocusRequester: FocusRequester,
-    pgcAnimeViewModel: PgcAnimeViewModel = koinViewModel(),
-    pgcGuoChuangViewModel: PgcGuoChuangViewModel = koinViewModel(),
-    pgcMovieViewModel: PgcMovieViewModel = koinViewModel(),
-    pgcDocumentaryViewModel: PgcDocumentaryViewModel = koinViewModel(),
-    pgcTvViewModel: PgcTvViewModel = koinViewModel(),
-    pgcVarietyViewModel: PgcVarietyViewModel = koinViewModel()
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("PgcContent")
@@ -68,6 +62,9 @@ fun PgcContent(
 
     var selectedTab by remember { mutableStateOf(PgcTopNavItem.Anime) }
     var focusOnContent by remember { mutableStateOf(false) }
+    var isReady by remember { mutableStateOf(false) }
+    var refreshKey by remember { mutableStateOf(0) }
+
     val currentListOnTop by remember {
         derivedStateOf {
             with(
@@ -85,15 +82,14 @@ fun PgcContent(
         }
     }
 
-    //启动时刷新数据
     LaunchedEffect(Unit) {
-
+        kotlinx.coroutines.yield()
+        isReady = true
     }
 
     BackHandler(focusOnContent) {
         logger.fInfo { "onFocusBackToNav" }
         navFocusRequester.requestFocus(scope)
-        // scroll to top
         scope.launch(Dispatchers.Main) {
             when (selectedTab) {
                 PgcTopNavItem.Anime -> animeState.animateScrollToItem(0)
@@ -106,8 +102,18 @@ fun PgcContent(
         }
     }
 
+    if (!isReady) {
+        Box(
+            modifier = modifier.fillMaxSize(),
+            contentAlignment = androidx.compose.ui.Alignment.Center
+        ) {
+            dev.aaa1115910.bv.tv.component.LoadingTip()
+        }
+        return
+    }
+
     Scaffold(
-        modifier = Modifier,
+        modifier = modifier,
         topBar = {
             TopNav(
                 modifier = Modifier
@@ -118,15 +124,8 @@ fun PgcContent(
                 onSelectedChanged = { nav ->
                     selectedTab = nav as PgcTopNavItem
                 },
-                onClick = { nav ->
-                    when (nav) {
-                        PgcTopNavItem.Anime -> pgcAnimeViewModel.reloadAll()
-                        PgcTopNavItem.GuoChuang -> pgcGuoChuangViewModel.reloadAll()
-                        PgcTopNavItem.Movie -> pgcMovieViewModel.reloadAll()
-                        PgcTopNavItem.Documentary -> pgcDocumentaryViewModel.reloadAll()
-                        PgcTopNavItem.Tv -> pgcTvViewModel.reloadAll()
-                        PgcTopNavItem.Variety -> pgcVarietyViewModel.reloadAll()
-                    }
+                onClick = { _ ->
+                    refreshKey++
                 }
             )
         }
@@ -136,27 +135,29 @@ fun PgcContent(
                 .padding(innerPadding)
                 .onFocusChanged { focusOnContent = it.hasFocus }
         ) {
-            AnimatedContent(
-                targetState = selectedTab,
-                label = "pgc animated content",
-                transitionSpec = {
-                    val coefficient = 10
-                    if (targetState.ordinal < initialState.ordinal) {
-                        fadeIn() + slideInHorizontally { -it / coefficient } togetherWith
-                                fadeOut() + slideOutHorizontally { it / coefficient }
-                    } else {
-                        fadeIn() + slideInHorizontally { it / coefficient } togetherWith
-                                fadeOut() + slideOutHorizontally { -it / coefficient }
+            androidx.compose.runtime.key(refreshKey) {
+                AnimatedContent(
+                    targetState = selectedTab,
+                    label = "pgc animated content",
+                    transitionSpec = {
+                        val coefficient = 10
+                        if (targetState.ordinal < initialState.ordinal) {
+                            fadeIn() + slideInHorizontally { -it / coefficient } togetherWith
+                                    fadeOut() + slideOutHorizontally { it / coefficient }
+                        } else {
+                            fadeIn() + slideInHorizontally { it / coefficient } togetherWith
+                                    fadeOut() + slideOutHorizontally { -it / coefficient }
+                        }
                     }
-                }
-            ) { screen ->
-                when (screen) {
-                    PgcTopNavItem.Anime -> AnimeContent(lazyListState = animeState)
-                    PgcTopNavItem.GuoChuang -> GuoChuangContent(lazyListState = guoChuangState)
-                    PgcTopNavItem.Movie -> MovieContent(lazyListState = movieState)
-                    PgcTopNavItem.Documentary -> DocumentaryContent(lazyListState = documentaryState)
-                    PgcTopNavItem.Tv -> TvContent(lazyListState = tvState)
-                    PgcTopNavItem.Variety -> VarietyContent(lazyListState = varietyState)
+                ) { screen ->
+                    when (screen) {
+                        PgcTopNavItem.Anime -> AnimeContent(lazyListState = animeState)
+                        PgcTopNavItem.GuoChuang -> GuoChuangContent(lazyListState = guoChuangState)
+                        PgcTopNavItem.Movie -> MovieContent(lazyListState = movieState)
+                        PgcTopNavItem.Documentary -> DocumentaryContent(lazyListState = documentaryState)
+                        PgcTopNavItem.Tv -> TvContent(lazyListState = tvState)
+                        PgcTopNavItem.Variety -> VarietyContent(lazyListState = varietyState)
+                    }
                 }
             }
         }

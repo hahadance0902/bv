@@ -419,6 +419,26 @@ object Prefs {
         }
     val httpRetryCountFlow: Flow<Int>
         get() = dsm.getPreferenceFlow(PrefKeys.prefHttpRetryCountRequest)
+
+    var autoSaveCrashLog: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefAutoSaveCrashLogRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefAutoSaveCrashLogKey, value)
+        }
+    val autoSaveCrashLogFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefAutoSaveCrashLogRequest)
+
+    var autoShowImeOnSearch: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefAutoShowImeOnSearchRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefAutoShowImeOnSearchKey, value)
+        }
+    val autoShowImeOnSearchFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefAutoShowImeOnSearchRequest)
 }
 
 object PrefKeys {
@@ -477,6 +497,8 @@ object PrefKeys {
     val prefShowDrawerPopularKey = booleanPreferencesKey("tv_show_drawer_popular")
     val prefShowDrawerDynamicsKey = booleanPreferencesKey("tv_show_drawer_dynamics")
     val prefHttpRetryCountKey = intPreferencesKey("http_retry_count")
+    val prefAutoSaveCrashLogKey = booleanPreferencesKey("auto_save_crash_log")
+    val prefAutoShowImeOnSearchKey = booleanPreferencesKey("auto_show_ime_on_search")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -547,4 +569,6 @@ object PrefKeys {
     val prefShowDrawerPopularRequest = PreferenceRequest(prefShowDrawerPopularKey, false)
     val prefShowDrawerDynamicsRequest = PreferenceRequest(prefShowDrawerDynamicsKey, false)
     val prefHttpRetryCountRequest = PreferenceRequest(prefHttpRetryCountKey, 2)
+    val prefAutoSaveCrashLogRequest = PreferenceRequest(prefAutoSaveCrashLogKey, false)
+    val prefAutoShowImeOnSearchRequest = PreferenceRequest(prefAutoShowImeOnSearchKey, true)
 }

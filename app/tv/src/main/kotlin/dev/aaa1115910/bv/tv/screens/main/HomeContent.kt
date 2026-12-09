@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -13,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
+import dev.aaa1115910.bv.tv.component.LoadingTip
 import dev.aaa1115910.bv.tv.screens.main.home.DynamicsScreen
 import dev.aaa1115910.bv.tv.screens.main.home.PopularScreen
 import dev.aaa1115910.bv.tv.screens.main.home.RecommendScreen
@@ -60,9 +60,12 @@ fun HomeContent(
             .focusRequester(navFocusRequester)
     ) {
         if (recommendViewModel.recommendVideoList.isEmpty()) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingTip()
+            }
         } else {
             RecommendScreen(lazyListState = recommendState)
         }
@@ -93,9 +96,12 @@ fun PopularContent(
             .focusRequester(navFocusRequester)
     ) {
         if (popularViewModel.popularVideoList.isEmpty()) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingTip()
+            }
         } else {
             PopularScreen(lazyListState = popularState)
         }
@@ -126,9 +132,12 @@ fun DynamicsContent(
             .focusRequester(navFocusRequester)
     ) {
         if (dynamicViewModel.loadingVideo && dynamicViewModel.dynamicVideoList.isEmpty()) {
-            CircularProgressIndicator(
-                modifier = Modifier.align(Alignment.Center)
-            )
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                LoadingTip()
+            }
         } else {
             DynamicsScreen(lazyListState = dynamicState)
         }

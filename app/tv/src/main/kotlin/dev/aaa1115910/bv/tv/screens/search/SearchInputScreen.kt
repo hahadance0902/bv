@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -66,9 +67,12 @@ import org.koin.androidx.compose.koinViewModel
 fun SearchInputScreen(
     modifier: Modifier = Modifier,
     defaultFocusRequester: FocusRequester,
+    inputFocusRequester: FocusRequester = remember { FocusRequester() },
+    focusInputTrigger: Int = 0,
     searchInputViewModel: SearchInputViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
     val searchKeyword = searchInputViewModel.keyword
     val hotwords = searchInputViewModel.hotwords
@@ -87,9 +91,21 @@ fun SearchInputScreen(
         searchInputViewModel.updateSuggests()
     }
 
+    LaunchedEffect(focusInputTrigger) {
+        if (focusInputTrigger > 0) {
+            runCatching {
+                inputFocusRequester.requestFocus()
+                if (Prefs.autoShowImeOnSearch) {
+                    keyboardController?.show()
+                }
+            }
+        }
+    }
+
     SearchInputScreenContent(
         modifier = modifier,
         defaultFocusRequester = defaultFocusRequester,
+        inputFocusRequester = inputFocusRequester,
         searchKeyword = searchKeyword,
         onSearchKeywordChange = { searchInputViewModel.keyword = it },
         onSearch = onSearch,
@@ -108,6 +124,7 @@ fun SearchInputScreen(
 private fun SearchInputScreenContent(
     modifier: Modifier = Modifier,
     defaultFocusRequester: FocusRequester,
+    inputFocusRequester: FocusRequester = remember { FocusRequester() },
     searchKeyword: String,
     onSearchKeywordChange: (String) -> Unit,
     onSearch: (String) -> Unit,
@@ -149,6 +166,7 @@ private fun SearchInputScreenContent(
         ) {
             SearchInput(
                 firstButtonFocusRequester = defaultFocusRequester,
+                inputFocusRequester = inputFocusRequester,
                 searchKeyword = searchKeyword,
                 onSearchKeywordChange = onSearchKeywordChange,
                 onSearch = { onSearch(searchKeyword) },
@@ -185,6 +203,7 @@ private fun SearchInputScreenContent(
 private fun SearchInput(
     modifier: Modifier = Modifier,
     firstButtonFocusRequester: FocusRequester,
+    inputFocusRequester: FocusRequester = remember { FocusRequester() },
     searchKeyword: String,
     onSearchKeywordChange: (String) -> Unit,
     onSearch: (String) -> Unit,
@@ -204,7 +223,9 @@ private fun SearchInput(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             OutlinedTextField(
-                modifier = Modifier.width(258.dp),
+                modifier = Modifier
+                    .width(258.dp)
+                    .focusRequester(inputFocusRequester),
                 value = searchKeyword,
                 onValueChange = onSearchKeywordChange,
                 maxLines = 1,

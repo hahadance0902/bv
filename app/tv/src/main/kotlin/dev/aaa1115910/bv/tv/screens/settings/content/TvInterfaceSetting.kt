@@ -42,6 +42,7 @@ fun TvInterfaceSetting(
     val context = LocalContext.current
     val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
     val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
+    val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -81,6 +82,14 @@ fun TvInterfaceSetting(
                         supportText = "開啟後，於內容區按 Back 會先退回左側工具列，在工具列連按兩次 Back 才退出",
                         checked = doubleBackExitOnDrawer,
                         onCheckedChange = { Prefs.doubleBackExitOnDrawer = it }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "點選搜尋時自動彈出輸入法鍵盤",
+                        supportText = "點擊左側工具列的搜尋按鈕進入搜尋輸入框時，自動開啟軟體鍵盤",
+                        checked = autoShowImeOnSearch,
+                        onCheckedChange = { Prefs.autoShowImeOnSearch = it }
                     )
                 }
             }

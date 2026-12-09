@@ -47,6 +47,9 @@ import dev.aaa1115910.bv.util.LogCatcherUtil
 import dev.aaa1115910.bv.util.swapList
 import dev.aaa1115910.bv.util.toast
 import dev.aaa1115910.m3qrcode.MaterialShapeQr
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -122,6 +125,8 @@ fun LogsScreen(
         updateLogs()
     }
 
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+
     LogsScreenContent(
         modifier = modifier,
         qrContent = qrContent,
@@ -135,6 +140,18 @@ fun LogsScreen(
             LogCatcherUtil.logLogcat(manual = true)
             "Log created".toast(context)
             updateLogs()
+        },
+        onClickSaveLocalLog = {
+            scope.launch(Dispatchers.IO) {
+                val result = LogCatcherUtil.saveManualLogToDownloads()
+                withContext(Dispatchers.Main) {
+                    result.onSuccess { path ->
+                        "已儲存日誌至：$path".toast(context)
+                    }.onFailure { err ->
+                        "儲存日誌失敗：${err.localizedMessage}".toast(context)
+                    }
+                }
+            }
         }
     )
 }
@@ -147,7 +164,8 @@ fun LogsScreenContent(
     clearQrContent: () -> Unit,
     logs: List<File>,
     onFocusLogFile: (File) -> Unit,
-    onClickCreateLog: () -> Unit
+    onClickCreateLog: () -> Unit,
+    onClickSaveLocalLog: () -> Unit = {}
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -194,6 +212,12 @@ fun LogsScreenContent(
                             modifier = Modifier.focusRequester(focusRequester),
                             onFocus = clearQrContent,
                             onClick = onClickCreateLog
+                        )
+                    }
+                    item {
+                        SaveLocalLogItem(
+                            onFocus = clearQrContent,
+                            onClick = onClickSaveLocalLog
                         )
                     }
                     items(items = logs) { logFile ->
@@ -289,6 +313,28 @@ fun CreateLogItem(
         onClick = onClick,
         headlineContent = {
             Text(text = stringResource(R.string.log_save_now_button))
+        }
+    )
+}
+
+@Composable
+fun SaveLocalLogItem(
+    modifier: Modifier = Modifier,
+    onFocus: () -> Unit,
+    onClick: () -> Unit,
+) {
+    ListItem(
+        modifier = modifier
+            .onFocusChanged {
+                if (it.hasFocus) onFocus()
+            },
+        selected = false,
+        onClick = onClick,
+        headlineContent = {
+            Text(text = "本地儲存日誌")
+        },
+        supportingContent = {
+            Text(text = "儲存至下載目錄下的 bv 資料夾")
         }
     )
 }
