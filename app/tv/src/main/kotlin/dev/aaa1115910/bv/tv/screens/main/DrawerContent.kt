@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
@@ -45,10 +46,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
 import androidx.tv.material3.NavigationDrawer
-import androidx.tv.material3.NavigationDrawerItem
-import androidx.tv.material3.NavigationDrawerItemDefaults
-import androidx.tv.material3.NavigationDrawerScope
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
@@ -63,8 +63,9 @@ import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun NavigationDrawerScope.DrawerContent(
+fun DrawerContent(
     modifier: Modifier = Modifier,
+    isExpanded: Boolean = true,
     isLogin: Boolean = false,
     avatar: String = "",
     username: String = "",
@@ -137,12 +138,13 @@ fun NavigationDrawerScope.DrawerContent(
         onTabMoving(false)
     }
 
-    val drawerItemColors = NavigationDrawerItemDefaults.colors(
+    val drawerItemColors = ListItemDefaults.colors(
         selectedContainerColor = Color.White,
         selectedContentColor = Color.Black,
         focusedContainerColor = Color.White,
         focusedContentColor = Color.Black
     )
+    val drawerItemShape = ListItemDefaults.shape(shape = RoundedCornerShape(50))
 
     Column(
         modifier = modifier
@@ -173,7 +175,7 @@ fun NavigationDrawerScope.DrawerContent(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             if (showUser) {
-                NavigationDrawerItem(
+                ListItem(
                     modifier = Modifier
                         .focusRequester(itemFocusRequesters[DrawerItem.User]!!)
                         .onFocusChanged {
@@ -190,6 +192,7 @@ fun NavigationDrawerScope.DrawerContent(
                     },
                     selected = highlightedItem == DrawerItem.User,
                     colors = drawerItemColors,
+                    shape = drawerItemShape,
                     leadingContent = {
                         if (isLogin) {
                             Surface(
@@ -215,19 +218,22 @@ fun NavigationDrawerScope.DrawerContent(
                                 contentDescription = null
                             )
                         }
+                    },
+                    headlineContent = {
+                        if (isExpanded) {
+                            Text(
+                                modifier = Modifier
+                                    .basicMarquee(),
+                                text = if (isLogin) username
+                                else DrawerItem.User.displayName,
+                                maxLines = 1
+                            )
+                        }
                     }
-                ) {
-                    Text(
-                        modifier = Modifier
-                            .basicMarquee(),
-                        text = if (isLogin) username
-                        else DrawerItem.User.displayName,
-                        maxLines = 1
-                    )
-                }
+                )
             }
             if (showSearch) {
-                NavigationDrawerItem(
+                ListItem(
                     modifier = Modifier
                         .focusRequester(itemFocusRequesters[DrawerItem.Search]!!)
                         .onFocusChanged {
@@ -245,15 +251,19 @@ fun NavigationDrawerScope.DrawerContent(
                     },
                     selected = highlightedItem == DrawerItem.Search,
                     colors = drawerItemColors,
+                    shape = drawerItemShape,
                     leadingContent = {
                         Icon(
                             imageVector = DrawerItem.Search.displayIcon,
                             contentDescription = null
                         )
+                    },
+                    headlineContent = {
+                        if (isExpanded) {
+                            Text(text = DrawerItem.Search.displayName, maxLines = 1)
+                        }
                     }
-                ) {
-                    Text(text = DrawerItem.Search.displayName)
-                }
+                )
             }
         }
         val visibleItems = listOfNotNull(
@@ -272,7 +282,7 @@ fun NavigationDrawerScope.DrawerContent(
             verticalArrangement = Arrangement.Center
         ) {
             itemsIndexed(visibleItems, key = { _, item -> item }) { index, item ->
-                NavigationDrawerItem(
+                ListItem(
                     modifier = Modifier
                         .focusRequester(itemFocusRequesters[item]!!)
                         .onFocusChanged {
@@ -294,18 +304,22 @@ fun NavigationDrawerScope.DrawerContent(
                     },
                     selected = highlightedItem == item,
                     colors = drawerItemColors,
+                    shape = drawerItemShape,
                     leadingContent = {
                         Icon(
                             imageVector = item.displayIcon,
                             contentDescription = null
                         )
+                    },
+                    headlineContent = {
+                        if (isExpanded) {
+                            Text(text = item.displayName, maxLines = 1)
+                        }
                     }
-                ) {
-                    Text(text = item.displayName)
-                }
+                )
             }
         }
-        NavigationDrawerItem(
+        ListItem(
             modifier = Modifier
                 .focusRequester(itemFocusRequesters[DrawerItem.Settings]!!)
                 .onFocusChanged {
@@ -316,15 +330,19 @@ fun NavigationDrawerScope.DrawerContent(
             onClick = onOpenSettings,
             selected = highlightedItem == DrawerItem.Settings,
             colors = drawerItemColors,
+            shape = drawerItemShape,
             leadingContent = {
                 Icon(
                     imageVector = DrawerItem.Settings.displayIcon,
                     contentDescription = null
                 )
+            },
+            headlineContent = {
+                if (isExpanded) {
+                    Text(text = DrawerItem.Settings.displayName, maxLines = 1)
+                }
             }
-        ) {
-            Text(text = DrawerItem.Settings.displayName)
-        }
+        )
     }
 }
 

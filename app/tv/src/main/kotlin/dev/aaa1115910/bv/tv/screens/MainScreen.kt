@@ -13,6 +13,8 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -34,9 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.DrawerValue
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.NavigationDrawer
-import androidx.tv.material3.NavigationDrawerScope
-import androidx.tv.material3.PermanentNavigationDrawer
+import androidx.tv.material3.Surface
+import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.rememberDrawerState
 import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.tv.component.LoadingTip
@@ -143,8 +146,9 @@ fun MainScreen(
         handleBack()
     }
 
-    val drawerContentLambda: @Composable NavigationDrawerScope.() -> Unit = {
+    val drawerContentLambda: @Composable (Boolean) -> Unit = { isExpanded ->
         DrawerContent(
+            isExpanded = isExpanded,
             isLogin = userViewModel.isLogin,
             avatar = userViewModel.face,
             username = userViewModel.username,
@@ -303,15 +307,31 @@ fun MainScreen(
     }
 
     if (keepDrawerExpanded) {
-        PermanentNavigationDrawer(
-            modifier = modifier,
-            drawerContent = drawerContentLambda,
-            content = mainBodyLambda
-        )
+        Row(
+            modifier = modifier.fillMaxSize()
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxHeight(),
+                colors = SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                drawerContentLambda(true)
+            }
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
+                mainBodyLambda()
+            }
+        }
     } else {
         NavigationDrawer(
             modifier = modifier,
-            drawerContent = drawerContentLambda,
+            drawerContent = { drawerValue ->
+                drawerContentLambda(drawerValue == DrawerValue.Open)
+            },
             drawerState = drawerState,
             content = mainBodyLambda
         )
