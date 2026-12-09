@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
@@ -100,24 +101,48 @@ fun NavigationDrawerScope.DrawerContent(
         }
     }
 
+    var isFirstLaunch by remember { mutableStateOf(true) }
+
     LaunchedEffect(highlightedItem) {
-        tabMoved = false
-        onTabMoving(true)
-        val settleDelayMs = when (highlightedItem) {
-            DrawerItem.User, DrawerItem.Settings -> 0L
-            DrawerItem.Search, DrawerItem.WatchHistory, DrawerItem.Playlist -> 80L
-            else -> 250L
+        val isNetworkItem = highlightedItem in listOf(
+            DrawerItem.Home,
+            DrawerItem.Popular,
+            DrawerItem.Dynamics,
+            DrawerItem.UGC,
+            DrawerItem.PGC
+        )
+        if (isFirstLaunch) {
+            isFirstLaunch = false
+            onDrawerItemChanged(highlightedItem)
+            tabMoved = true
+            onTabMoving(false)
+            return@LaunchedEffect
         }
-        if (settleDelayMs > 0L) delay(settleDelayMs)
-        onDrawerItemChanged(highlightedItem)
-        tabMoved = true
-        onTabMoving(false)
+        if (isNetworkItem) {
+            tabMoved = false
+            onTabMoving(true)
+            delay(250L)
+            onDrawerItemChanged(highlightedItem)
+            tabMoved = true
+            onTabMoving(false)
+        } else {
+            onDrawerItemChanged(highlightedItem)
+            tabMoved = true
+            onTabMoving(false)
+        }
     }
 
     Column(
         modifier = modifier
             .fillMaxHeight()
             .padding(12.dp)
+            .focusProperties {
+                enter = {
+                    itemFocusRequesters[highlightedItem]
+                        ?: itemFocusRequesters[selectedItem]
+                        ?: FocusRequester.Default
+                }
+            }
             .onFocusChanged { onDrawerFocusChanged(it.hasFocus) }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.isDpadRight()) {

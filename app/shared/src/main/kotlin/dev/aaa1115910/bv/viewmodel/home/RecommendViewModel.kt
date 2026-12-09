@@ -30,6 +30,14 @@ class RecommendViewModel(
     var refreshing by mutableStateOf(true)
     var loading by mutableStateOf(false)
 
+    fun ensureLoaded() {
+        if (recommendVideoList.isEmpty() && !loading) {
+            viewModelScope.launch(Dispatchers.IO) {
+                loadMore()
+            }
+        }
+    }
+
     suspend fun loadMore(
         beforeAppendData: () -> Unit = {}
     ) {
@@ -55,24 +63,27 @@ class RecommendViewModel(
         beforeAppendData: () -> Unit
     ) {
         loading = true
-        logger.fInfo { "Load more recommend videos" }
-        runCatching {
-            val recommendData = withContext(Dispatchers.IO) {
-                recommendVideoRepository.getRecommendVideos(
-                    page = nextPage,
-                    preferApiType = Prefs.apiType
-                )
+        try {
+            logger.fInfo { "Load more recommend videos" }
+            runCatching {
+                val recommendData = withContext(Dispatchers.IO) {
+                    recommendVideoRepository.getRecommendVideos(
+                        page = nextPage,
+                        preferApiType = Prefs.apiType
+                    )
+                }
+                beforeAppendData()
+                nextPage = recommendData.nextPage
+                recommendVideoList.addAllWithMainContext(recommendData.items)
+            }.onFailure {
+                logger.fError { "Load recommend video list failed: ${it.stackTraceToString()}" }
+                withContext(Dispatchers.Main) {
+                    "加载推荐视频失败: ${it.localizedMessage}".toast(BVApp.context)
+                }
             }
-            beforeAppendData()
-            nextPage = recommendData.nextPage
-            recommendVideoList.addAllWithMainContext(recommendData.items)
-        }.onFailure {
-            logger.fError { "Load recommend video list failed: ${it.stackTraceToString()}" }
-            withContext(Dispatchers.Main) {
-                "加载推荐视频失败: ${it.localizedMessage}".toast(BVApp.context)
-            }
+        } finally {
+            loading = false
         }
-        loading = false
     }
 
     fun clearData() {

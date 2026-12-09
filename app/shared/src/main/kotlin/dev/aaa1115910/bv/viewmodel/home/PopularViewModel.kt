@@ -34,6 +34,14 @@ class PopularViewModel(
         println("=====init PopularViewModel")
     }
 
+    fun ensureLoaded() {
+        if (popularVideoList.isEmpty() && !loading) {
+            viewModelScope.launch(Dispatchers.IO) {
+                loadMore()
+            }
+        }
+    }
+
     suspend fun loadMore(
         beforeAppendData: () -> Unit = {}
     ) {
@@ -46,24 +54,27 @@ class PopularViewModel(
         beforeAppendData: () -> Unit
     ) {
         loading = true
-        logger.fInfo { "Load more popular videos" }
-        runCatching {
-            val popularVideoData = withContext(Dispatchers.IO) {
-                recommendVideoRepository.getPopularVideos(
-                    page = nextPage,
-                    preferApiType = Prefs.apiType
-                )
+        try {
+            logger.fInfo { "Load more popular videos" }
+            runCatching {
+                val popularVideoData = withContext(Dispatchers.IO) {
+                    recommendVideoRepository.getPopularVideos(
+                        page = nextPage,
+                        preferApiType = Prefs.apiType
+                    )
+                }
+                beforeAppendData()
+                nextPage = popularVideoData.nextPage
+                popularVideoList.addAllWithMainContext(popularVideoData.list)
+            }.onFailure {
+                logger.fError { "Load popular video list failed: ${it.stackTraceToString()}" }
+                withContext(Dispatchers.Main) {
+                    "加载热门视频失败: ${it.localizedMessage}".toast(BVApp.context)
+                }
             }
-            beforeAppendData()
-            nextPage = popularVideoData.nextPage
-            popularVideoList.addAllWithMainContext(popularVideoData.list)
-        }.onFailure {
-            logger.fError { "Load popular video list failed: ${it.stackTraceToString()}" }
-            withContext(Dispatchers.Main) {
-                "加载热门视频失败: ${it.localizedMessage}".toast(BVApp.context)
-            }
+        } finally {
+            loading = false
         }
-        loading = false
     }
 
     fun clearData() {

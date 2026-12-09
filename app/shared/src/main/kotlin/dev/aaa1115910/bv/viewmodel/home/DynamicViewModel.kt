@@ -53,6 +53,14 @@ class DynamicViewModel(
         println("=====init DynamicViewModel")
     }
 
+    fun ensureVideoLoaded() {
+        if (!loadingVideo && isLogin && dynamicVideoList.isEmpty()) {
+            viewModelScope.launch(Dispatchers.IO) {
+                loadMoreVideo()
+            }
+        }
+    }
+
     suspend fun loadMoreVideo() {
         if (!loadingVideo) loadVideoData()
     }

@@ -182,13 +182,20 @@ fun MainScreen(
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
+            val isNetworkItem = highlightedDrawerItem in listOf(
+                DrawerItem.Home,
+                DrawerItem.Popular,
+                DrawerItem.Dynamics,
+                DrawerItem.UGC,
+                DrawerItem.PGC
+            )
             val isSettledMatch = highlightedDrawerItem == selectedDrawerItem && !isTabMoving
             val isNoContentDrawerItem = highlightedDrawerItem == DrawerItem.User ||
                     highlightedDrawerItem == DrawerItem.Settings
 
             if (isNoContentDrawerItem) {
                 // Keep right side empty on User / Settings
-            } else if (!isSettledMatch) {
+            } else if (isNetworkItem && !isSettledMatch) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -196,8 +203,9 @@ fun MainScreen(
                     LoadingTip()
                 }
             } else {
-                androidx.compose.runtime.key(selectedDrawerItem, refreshTrigger) {
-                    when (selectedDrawerItem) {
+                val activeScreen = if (isNetworkItem) selectedDrawerItem else highlightedDrawerItem
+                androidx.compose.runtime.key(activeScreen, refreshTrigger) {
+                    when (activeScreen) {
                         DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
                         DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
                         DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)

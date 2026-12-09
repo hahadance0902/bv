@@ -36,11 +36,7 @@ fun HomeContent(
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.yield()
-        if (recommendViewModel.recommendVideoList.isEmpty()) {
-            scope.launch(Dispatchers.IO) {
-                recommendViewModel.loadMore()
-            }
-        }
+        recommendViewModel.ensureLoaded()
         scope.launch(Dispatchers.IO) {
             userViewModel.updateUserInfo()
         }
@@ -79,15 +75,10 @@ fun PopularContent(
     navFocusRequester: FocusRequester,
     popularViewModel: PopularViewModel = koinViewModel()
 ) {
-    val scope = rememberCoroutineScope()
     val popularState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
-        if (popularViewModel.popularVideoList.isEmpty()) {
-            scope.launch(Dispatchers.IO) {
-                popularViewModel.loadMore()
-            }
-        }
+        popularViewModel.ensureLoaded()
     }
 
     Box(
@@ -115,15 +106,10 @@ fun DynamicsContent(
     navFocusRequester: FocusRequester,
     dynamicViewModel: DynamicViewModel = koinViewModel()
 ) {
-    val scope = rememberCoroutineScope()
     val dynamicState = rememberLazyListState()
 
     LaunchedEffect(Unit) {
-        if (!dynamicViewModel.loadingVideo && dynamicViewModel.isLogin && dynamicViewModel.dynamicVideoList.isEmpty()) {
-            scope.launch(Dispatchers.IO) {
-                dynamicViewModel.loadMoreVideo()
-            }
-        }
+        dynamicViewModel.ensureVideoLoaded()
     }
 
     Box(
