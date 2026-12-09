@@ -14,6 +14,9 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.InputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -36,37 +39,31 @@ object BackupRestoreUtil {
     private const val BACKUP_FILE_NAME = "bv.zip"
     private const val DB_NAME = "AppDatabase.db"
 
-    fun getFixedBackupFile(): File {
+    private fun createTimestampedBackupName(): String {
+        val date = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.getDefault()).format(Date())
+        return "bv_$date.zip"
+    }
+
+    fun getFixedBackupDir(): File {
         val downloadsDir =
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
-        return File(File(downloadsDir, BACKUP_DIR_NAME), BACKUP_FILE_NAME)
+        return File(downloadsDir, BACKUP_DIR_NAME)
     }
+
+    fun getFixedBackupFile(): File = File(getFixedBackupDir(), BACKUP_FILE_NAME)
 
     fun backup(context: Context): BackupResult {
         return runCatching {
             val zipBytes = createBackupZipBytes(context)
+            val fileName = createTimestampedBackupName()
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 val resolver = context.contentResolver
                 val collection = MediaStore.Downloads.EXTERNAL_CONTENT_URI
                 val relativePath = "${Environment.DIRECTORY_DOWNLOADS}/$BACKUP_DIR_NAME"
 
-                // Delete existing bv.zip in Download/bv if owned by this app
-                runCatching {
-                    val selection =
-                        "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} LIKE ?"
-                    val selectionArgs = arrayOf(BACKUP_FILE_NAME, "%$BACKUP_DIR_NAME%")
-                    resolver.delete(collection, selection, selectionArgs)
-                }
-
-                // Also remove direct file if accessible
-                runCatching {
-                    val directFile = getFixedBackupFile()
-                    if (directFile.exists()) directFile.delete()
-                }
-
                 val values = ContentValues().apply {
-                    put(MediaStore.Downloads.DISPLAY_NAME, BACKUP_FILE_NAME)
+                    put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "application/zip")
                     put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
                     put(MediaStore.Downloads.IS_PENDING, 1)
@@ -80,11 +77,11 @@ object BackupRestoreUtil {
                     values.clear()
                     values.put(MediaStore.Downloads.IS_PENDING, 0)
                     resolver.update(uri, values, null, null)
-                    return BackupResult.Success("$relativePath/$BACKUP_FILE_NAME")
+                    return BackupResult.Success("$relativePath/$fileName")
                 }
             }
 
-            val targetFile = getFixedBackupFile()
+            val targetFile = File(getFixedBackupDir(), fileName)
             targetFile.parentFile?.mkdirs()
             FileOutputStream(targetFile).use { out ->
                 out.write(zipBytes)
@@ -97,8 +94,13 @@ object BackupRestoreUtil {
     }
 
     fun restoreFromFixedPath(context: Context): RestoreResult {
-        val directFile = getFixedBackupFile()
-        if (directFile.exists() && directFile.canRead()) {
+        val dir = getFixedBackupDir()
+        val directFile = dir.listFiles()
+            ?.filter { it.isFile && it.name.endsWith(".zip", ignoreCase = true) && it.canRead() }
+            ?.maxByOrNull { it.lastModified() }
+            ?: getFixedBackupFile().takeIf { it.exists() && it.canRead() }
+
+        if (directFile != null) {
             return runCatching {
                 FileInputStream(directFile).use { input ->
                     restoreFromInputStream(context, input)
@@ -112,9 +114,10 @@ object BackupRestoreUtil {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = context.contentResolver
-            val projection = arrayOf(MediaStore.Downloads._ID)
-            val selection = "${MediaStore.Downloads.DISPLAY_NAME} = ?"
-            val selectionArgs = arrayOf(BACKUP_FILE_NAME)
+            val projection = arrayOf(MediaStore.Downloads._ID, MediaStore.Downloads.DISPLAY_NAME)
+            val selection =
+                "${MediaStore.Downloads.DISPLAY_NAME} LIKE ? AND ${MediaStore.Downloads.RELATIVE_PATH} LIKE ?"
+            val selectionArgs = arrayOf("bv%.zip", "%$BACKUP_DIR_NAME%")
             val sortOrder = "${MediaStore.Downloads.DATE_MODIFIED} DESC"
             runCatching {
                 resolver.query(

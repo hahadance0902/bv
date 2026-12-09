@@ -187,7 +187,7 @@ fun StorageSetting(
                 item {
                     SettingListItem(
                         title = "備份設定",
-                        supportText = "備份設定、播放清單、觀看記錄與搜尋記錄至下載路徑 bv/bv.zip",
+                        supportText = "備份設定、播放清單、觀看記錄與搜尋記錄至下載路徑 bv/bv_時間.zip",
                         onClick = {
                             scope.launch(Dispatchers.IO) {
                                 val result = BackupRestoreUtil.backup(context)
@@ -236,7 +236,7 @@ fun StorageSetting(
 
                     SettingListItem(
                         title = "還原設定",
-                        supportText = "從下載路徑 bv/bv.zip 還原所有設定與瀏覽資訊",
+                        supportText = "從下載路徑 bv/ 目錄中最新的備份檔還原所有設定與瀏覽資訊",
                         onClick = { showRestoreConfirmDialog = true }
                     )
 
@@ -244,7 +244,7 @@ fun StorageSetting(
                         TvAlertDialog(
                             onDismissRequest = { showRestoreConfirmDialog = false },
                             title = { Text(text = "還原設定") },
-                            text = { Text(text = "確定要從下載路徑 bv/bv.zip 還原所有設定與瀏覽資訊嗎？目前的資料將會被覆蓋，還原後將自動重啟。") },
+                            text = { Text(text = "確定要從下載路徑 bv/ 目錄中的備份檔還原所有設定與瀏覽資訊嗎？目前的資料將會被覆蓋，還原後將自動重啟。") },
                             dismissButton = {
                                 OutlinedButton(onClick = { showRestoreConfirmDialog = false }) {
                                     Text(text = "取消")
@@ -263,10 +263,10 @@ fun StorageSetting(
                                                         restartApp()
                                                     }
                                                     is RestoreResult.NeedsFilePicker -> {
-                                                        "請選取下載資料夾中的 bv/bv.zip".toast(context)
+                                                        "請選取下載資料夾 bv/ 中的備份 zip 檔案".toast(context)
                                                         restorePickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
                                                     }
-                                                    is RestoreResult.NotFound -> "找不到下載路徑中的 bv/bv.zip".toast(context)
+                                                    is RestoreResult.NotFound -> "找不到下載路徑 bv/ 中的備份檔案".toast(context)
                                                     is RestoreResult.Error -> "還原失敗：${result.message}".toast(context)
                                                 }
                                             }

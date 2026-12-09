@@ -75,6 +75,7 @@ fun MainScreen(
     val logger = KotlinLogging.logger("MainScreen")
     var showUserPanel by remember { mutableStateOf(false) }
     var lastPressBack: Long by remember { mutableLongStateOf(0L) }
+    var highlightedDrawerItem by remember { mutableStateOf(DrawerItem.Home) }
     var selectedDrawerItem by remember { mutableStateOf(DrawerItem.Home) }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
@@ -94,7 +95,7 @@ fun MainScreen(
     var refreshTrigger by remember { mutableIntStateOf(0) }
 
     val handleBack = {
-        val shouldFocusDrawer = (selectedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
+        val shouldFocusDrawer = (highlightedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
                 (Prefs.doubleBackExitOnDrawer && !isDrawerFocused)
         if (shouldFocusDrawer) {
             focusDrawerTrigger++
@@ -146,6 +147,7 @@ fun MainScreen(
                 drawerFocusRequester = drawerFocusRequester,
                 focusDrawerTrigger = focusDrawerTrigger,
                 onDrawerFocusChanged = { isDrawerFocused = it },
+                onHighlightedItemChanged = { highlightedDrawerItem = it },
                 onTabMoving = { isTabMoving = it },
                 onDrawerItemChanged = { selectedDrawerItem = it },
                 onDrawerItemRefresh = { item ->
@@ -180,22 +182,22 @@ fun MainScreen(
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
-            AnimatedContent(
-                targetState = selectedDrawerItem,
-                label = "main animated content",
-                transitionSpec = {
-                    val coefficient = 20
-                    if (targetState.ordinal < initialState.ordinal) {
-                        fadeIn() + slideInVertically { -it / coefficient } togetherWith
-                                fadeOut() + slideOutVertically { it / coefficient }
-                    } else {
-                        fadeIn() + slideInVertically { it / coefficient } togetherWith
-                                fadeOut() + slideOutVertically { -it / coefficient }
-                    }
+            val isSettledMatch = highlightedDrawerItem == selectedDrawerItem && !isTabMoving
+            val isNoContentDrawerItem = highlightedDrawerItem == DrawerItem.User ||
+                    highlightedDrawerItem == DrawerItem.Settings
+
+            if (isNoContentDrawerItem) {
+                // Keep right side empty on User / Settings
+            } else if (!isSettledMatch) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingTip()
                 }
-            ) { screen ->
-                androidx.compose.runtime.key(refreshTrigger) {
-                    when (screen) {
+            } else {
+                androidx.compose.runtime.key(selectedDrawerItem, refreshTrigger) {
+                    when (selectedDrawerItem) {
                         DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
                         DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
                         DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
@@ -209,22 +211,6 @@ fun MainScreen(
                         )
                         else -> {}
                     }
-                }
-            }
-
-            if (isTabMoving && selectedDrawerItem in listOf(
-                    DrawerItem.Home,
-                    DrawerItem.Popular,
-                    DrawerItem.Dynamics,
-                    DrawerItem.UGC,
-                    DrawerItem.PGC
-                )
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    LoadingTip()
                 }
             }
 

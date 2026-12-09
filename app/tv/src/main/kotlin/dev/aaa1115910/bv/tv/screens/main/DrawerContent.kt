@@ -64,6 +64,7 @@ fun NavigationDrawerScope.DrawerContent(
     drawerFocusRequester: FocusRequester = remember { FocusRequester() },
     focusDrawerTrigger: Int = 0,
     onDrawerFocusChanged: (Boolean) -> Unit = {},
+    onHighlightedItemChanged: (DrawerItem) -> Unit = {},
     onTabMoving: (Boolean) -> Unit = {},
     onDrawerItemChanged: (DrawerItem) -> Unit = {},
     onDrawerItemRefresh: (DrawerItem) -> Unit = {},
@@ -74,6 +75,7 @@ fun NavigationDrawerScope.DrawerContent(
     onLogin: () -> Unit = {}
 ) {
     var selectedItem by remember { mutableStateOf(DrawerItem.Home) }
+    var highlightedItem by remember { mutableStateOf(DrawerItem.Home) }
     val centerFocusRequester = remember { FocusRequester() }
     val itemFocusRequesters = remember { DrawerItem.entries.associateWith { FocusRequester() } }
     var tabMoved by remember { mutableStateOf(true) }
@@ -91,19 +93,23 @@ fun NavigationDrawerScope.DrawerContent(
     LaunchedEffect(focusDrawerTrigger) {
         if (focusDrawerTrigger > 0) {
             runCatching {
-                itemFocusRequesters[selectedItem]?.requestFocus()
+                itemFocusRequesters[highlightedItem]?.requestFocus()
+                    ?: itemFocusRequesters[selectedItem]?.requestFocus()
                     ?: drawerFocusRequester.requestFocus()
             }
         }
     }
 
-    LaunchedEffect(selectedItem) {
+    LaunchedEffect(highlightedItem) {
         tabMoved = false
         onTabMoving(true)
-        delay(200)
-        onDrawerItemChanged(selectedItem)
-        // 别急着向右移动焦点，动画还没结束
-        delay(200)
+        val settleDelayMs = when (highlightedItem) {
+            DrawerItem.User, DrawerItem.Settings -> 0L
+            DrawerItem.Search, DrawerItem.WatchHistory, DrawerItem.Playlist -> 80L
+            else -> 250L
+        }
+        if (settleDelayMs > 0L) delay(settleDelayMs)
+        onDrawerItemChanged(highlightedItem)
         tabMoved = true
         onTabMoving(false)
     }
@@ -126,7 +132,14 @@ fun NavigationDrawerScope.DrawerContent(
     ) {
         if (showUser) {
             NavigationDrawerItem(
-                modifier = Modifier,
+                modifier = Modifier
+                    .focusRequester(itemFocusRequesters[DrawerItem.User]!!)
+                    .onFocusChanged {
+                        if (it.hasFocus) {
+                            highlightedItem = DrawerItem.User
+                            onHighlightedItemChanged(DrawerItem.User)
+                        }
+                    },
                 onClick = {
                     if (isLogin) {
                         onShowUserPanel()
@@ -194,13 +207,21 @@ fun NavigationDrawerScope.DrawerContent(
                     NavigationDrawerItem(
                         modifier = Modifier
                             .focusRequester(itemFocusRequesters[item]!!)
-                            .onFocusChanged { if (it.hasFocus) selectedItem = item }
+                            .onFocusChanged {
+                                if (it.hasFocus) {
+                                    selectedItem = item
+                                    highlightedItem = item
+                                    onHighlightedItemChanged(item)
+                                }
+                            }
                             .ifElse(
                                 item == DrawerItem.Home || (!showHome && index == 0),
                                 Modifier.focusRequester(centerFocusRequester)
                             ),
                         onClick = {
                             selectedItem = item
+                            highlightedItem = item
+                            onHighlightedItemChanged(item)
                             if (item == DrawerItem.Search) {
                                 onSearchClick()
                             } else {
@@ -221,9 +242,16 @@ fun NavigationDrawerScope.DrawerContent(
             }
         }
         NavigationDrawerItem(
-            modifier = Modifier,
+            modifier = Modifier
+                .focusRequester(itemFocusRequesters[DrawerItem.Settings]!!)
+                .onFocusChanged {
+                    if (it.hasFocus) {
+                        highlightedItem = DrawerItem.Settings
+                        onHighlightedItemChanged(DrawerItem.Settings)
+                    }
+                },
             onClick = onOpenSettings,
-            selected = false,
+            selected = highlightedItem == DrawerItem.Settings,
             leadingContent = {
                 Icon(
                     imageVector = DrawerItem.Settings.displayIcon,

@@ -43,6 +43,7 @@ fun TvInterfaceSetting(
     val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
     val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
     val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
+    val showSearchHotwords by Prefs.showSearchHotwordsFlow.collectAsState(Prefs.showSearchHotwords)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
@@ -90,6 +91,14 @@ fun TvInterfaceSetting(
                         supportText = "點擊左側工具列的搜尋按鈕進入搜尋輸入框時，自動開啟軟體鍵盤",
                         checked = autoShowImeOnSearch,
                         onCheckedChange = { Prefs.autoShowImeOnSearch = it }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "搜尋頁面顯示 Bilibili 熱搜",
+                        supportText = "關閉時進入搜尋頁面不讀取熱搜，可加速切換顯示搜尋頁面",
+                        checked = showSearchHotwords,
+                        onCheckedChange = { Prefs.showSearchHotwords = it }
                     )
                 }
             }

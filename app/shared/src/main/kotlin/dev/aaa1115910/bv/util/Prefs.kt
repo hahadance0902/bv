@@ -439,6 +439,16 @@ object Prefs {
         }
     val autoShowImeOnSearchFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefAutoShowImeOnSearchRequest)
+
+    var showSearchHotwords: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowSearchHotwordsRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowSearchHotwordsKey, value)
+        }
+    val showSearchHotwordsFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowSearchHotwordsRequest)
 }
 
 object PrefKeys {
@@ -499,6 +509,7 @@ object PrefKeys {
     val prefHttpRetryCountKey = intPreferencesKey("http_retry_count")
     val prefAutoSaveCrashLogKey = booleanPreferencesKey("auto_save_crash_log")
     val prefAutoShowImeOnSearchKey = booleanPreferencesKey("auto_show_ime_on_search")
+    val prefShowSearchHotwordsKey = booleanPreferencesKey("show_search_hotwords")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -571,4 +582,5 @@ object PrefKeys {
     val prefHttpRetryCountRequest = PreferenceRequest(prefHttpRetryCountKey, 2)
     val prefAutoSaveCrashLogRequest = PreferenceRequest(prefAutoSaveCrashLogKey, false)
     val prefAutoShowImeOnSearchRequest = PreferenceRequest(prefAutoShowImeOnSearchKey, true)
+    val prefShowSearchHotwordsRequest = PreferenceRequest(prefShowSearchHotwordsKey, false)
 }

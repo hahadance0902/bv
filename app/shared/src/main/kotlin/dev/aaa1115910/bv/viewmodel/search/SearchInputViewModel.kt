@@ -36,11 +36,14 @@ class SearchInputViewModel(
     val matchedSearchHistories = mutableStateListOf<SearchHistoryDB>()
 
     init {
-        updateHotwords()
+        if (Prefs.showSearchHotwords) {
+            updateHotwords()
+        }
         loadSearchHistories()
     }
 
-    private fun updateHotwords() {
+    fun updateHotwords() {
+        if (hotwords.isNotEmpty()) return
         logger.fInfo { "Update hotwords" }
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {
@@ -60,6 +63,11 @@ class SearchInputViewModel(
     }
 
     fun updateSuggests() {
+        if (keyword.isBlank()) {
+            suggests.clear()
+            updateMatchedSearchHistories()
+            return
+        }
         logger.fInfo { "Update search suggests with '$keyword'" }
         viewModelScope.launch(Dispatchers.IO) {
             runCatching {

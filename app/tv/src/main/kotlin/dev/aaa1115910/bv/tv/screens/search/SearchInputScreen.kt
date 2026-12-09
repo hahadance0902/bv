@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,11 +81,18 @@ fun SearchInputScreen(
     val suggests = searchInputViewModel.suggests
 
     var enableProxy by remember { mutableStateOf(false) }
+    val showHotwords by Prefs.showSearchHotwordsFlow.collectAsState(initial = Prefs.showSearchHotwords)
 
     val onSearch: (String) -> Unit = { keyword ->
         SearchResultActivity.actionStart(context, keyword, enableProxy)
         searchInputViewModel.keyword = keyword
         searchInputViewModel.addSearchHistory(keyword)
+    }
+
+    LaunchedEffect(showHotwords) {
+        if (showHotwords) {
+            searchInputViewModel.updateHotwords()
+        }
     }
 
     LaunchedEffect(searchKeyword) {
@@ -112,6 +120,7 @@ fun SearchInputScreen(
         showProxyOptions = Prefs.enableProxy,
         enableProxy = enableProxy,
         onEnableProxyChange = { enableProxy = it },
+        showHotwords = showHotwords,
         hotwords = hotwords,
         suggests = suggests,
         histories = searchHistories,
@@ -131,6 +140,7 @@ private fun SearchInputScreenContent(
     showProxyOptions: Boolean,
     enableProxy: Boolean,
     onEnableProxyChange: (Boolean) -> Unit,
+    showHotwords: Boolean = false,
     hotwords: List<Hotword>,
     suggests: List<String>,
     histories: List<SearchHistoryDB>,
@@ -176,10 +186,12 @@ private fun SearchInputScreenContent(
             )
 
             if (searchKeyword.isEmpty()) {
-                SearchHotwords(
-                    hotwords = hotwords,
-                    onSearch = onSearch
-                )
+                if (showHotwords) {
+                    SearchHotwords(
+                        hotwords = hotwords,
+                        onSearch = onSearch
+                    )
+                }
             } else {
                 SearchSuggestion(
                     suggests = suggests,
