@@ -319,6 +319,68 @@ object Prefs {
             PlayMode.entries[dsm.getPreferenceFlow(PrefKeys.prefPlayModeRequest).first()]
         }
         set(value) = runBlocking { dsm.editPreference(PrefKeys.prefPlayModeKey, value.ordinal) }
+
+    var showPlayerTopLeftInfo: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowPlayerTopLeftInfoRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowPlayerTopLeftInfoKey, value)
+        }
+
+    var showDrawerHome: Boolean
+        get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerHomeRequest).first() }
+        set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerHomeKey, value) }
+    val showDrawerHomeFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerHomeRequest)
+
+    var showDrawerWatchHistory: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowDrawerWatchHistoryRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowDrawerWatchHistoryKey, value)
+        }
+    val showDrawerWatchHistoryFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerWatchHistoryRequest)
+
+    var showDrawerPlaylist: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPlaylistRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowDrawerPlaylistKey, value)
+        }
+    val showDrawerPlaylistFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPlaylistRequest)
+
+    var showDrawerSearch: Boolean
+        get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerSearchRequest).first() }
+        set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerSearchKey, value) }
+    val showDrawerSearchFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerSearchRequest)
+
+    var showDrawerUgc: Boolean
+        get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerUgcRequest).first() }
+        set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerUgcKey, value) }
+    val showDrawerUgcFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerUgcRequest)
+
+    var showDrawerPgc: Boolean
+        get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPgcRequest).first() }
+        set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerPgcKey, value) }
+    val showDrawerPgcFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPgcRequest)
+
+    var doubleBackExitOnDrawer: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefDoubleBackExitOnDrawerRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefDoubleBackExitOnDrawerKey, value)
+        }
+    val doubleBackExitOnDrawerFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefDoubleBackExitOnDrawerRequest)
 }
 
 object PrefKeys {
@@ -365,6 +427,14 @@ object PrefKeys {
     val prefBlacklistUserKey = booleanPreferencesKey("blacklist_user")
     val prefThemeTypeKey = intPreferencesKey("theme_type")
     val prefPlayModeKey = intPreferencesKey("play_mode")
+    val prefShowPlayerTopLeftInfoKey = booleanPreferencesKey("tv_show_player_top_left_info")
+    val prefShowDrawerHomeKey = booleanPreferencesKey("tv_show_drawer_home")
+    val prefShowDrawerWatchHistoryKey = booleanPreferencesKey("tv_show_drawer_watch_history")
+    val prefShowDrawerPlaylistKey = booleanPreferencesKey("tv_show_drawer_playlist")
+    val prefShowDrawerSearchKey = booleanPreferencesKey("tv_show_drawer_search")
+    val prefShowDrawerUgcKey = booleanPreferencesKey("tv_show_drawer_ugc")
+    val prefShowDrawerPgcKey = booleanPreferencesKey("tv_show_drawer_pgc")
+    val prefDoubleBackExitOnDrawerKey = booleanPreferencesKey("tv_double_back_exit_on_drawer")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -381,14 +451,14 @@ object PrefKeys {
     val prefDefaultDanmakuTransparencyRequest =
         PreferenceRequest(prefDefaultDanmakuTransparencyKey, 0)
     val prefDefaultDanmakuOpacityRequest = PreferenceRequest(prefDefaultDanmakuOpacityKey, 1f)
-    val prefDefaultDanmakuEnabledRequest = PreferenceRequest(prefDefaultDanmakuEnabledKey, true)
+    val prefDefaultDanmakuEnabledRequest = PreferenceRequest(prefDefaultDanmakuEnabledKey, false)
     val prefDefaultDanmakuTypesRequest =
         PreferenceRequest(prefDefaultDanmakuTypesKey, "0,1,2,3")
     val prefDefaultDanmakuAreaRequest = PreferenceRequest(prefDefaultDanmakuAreaKey, 1f)
     val prefDefaultVideoCodecRequest =
         PreferenceRequest(prefDefaultVideoCodecKey, VideoCodec.AVC.ordinal)
     val prefEnabledFirebaseCollectionRequest =
-        PreferenceRequest(prefEnabledFirebaseCollectionKey, true)
+        PreferenceRequest(prefEnabledFirebaseCollectionKey, false)
     val prefIncognitoModeRequest = PreferenceRequest(prefIncognitoModeKey, false)
     val prefDefaultSubtitleFontSizeRequest = PreferenceRequest(prefDefaultSubtitleFontSizeKey, 24)
     val prefDefaultSubtitleBackgroundOpacityRequest =
@@ -423,4 +493,12 @@ object PrefKeys {
     val prefBlacklistUserRequest = PreferenceRequest(prefBlacklistUserKey, false)
     val prefThemeTypeRequest = PreferenceRequest(prefThemeTypeKey, ThemeType.Auto.ordinal)
     val prefPlayModeRequest = PreferenceRequest(prefPlayModeKey, PlayMode.Sequential.ordinal)
+    val prefShowPlayerTopLeftInfoRequest = PreferenceRequest(prefShowPlayerTopLeftInfoKey, true)
+    val prefShowDrawerHomeRequest = PreferenceRequest(prefShowDrawerHomeKey, true)
+    val prefShowDrawerWatchHistoryRequest = PreferenceRequest(prefShowDrawerWatchHistoryKey, true)
+    val prefShowDrawerPlaylistRequest = PreferenceRequest(prefShowDrawerPlaylistKey, true)
+    val prefShowDrawerSearchRequest = PreferenceRequest(prefShowDrawerSearchKey, true)
+    val prefShowDrawerUgcRequest = PreferenceRequest(prefShowDrawerUgcKey, true)
+    val prefShowDrawerPgcRequest = PreferenceRequest(prefShowDrawerPgcKey, true)
+    val prefDoubleBackExitOnDrawerRequest = PreferenceRequest(prefDoubleBackExitOnDrawerKey, true)
 }

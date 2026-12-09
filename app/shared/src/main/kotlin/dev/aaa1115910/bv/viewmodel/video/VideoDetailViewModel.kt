@@ -88,6 +88,8 @@ class VideoDetailViewModel(
     }
 
     private fun updateVideoList(aid: Long) {
+        videoInfoRepository.currentCover = videoDetail?.cover.orEmpty()
+        videoInfoRepository.currentUpName = videoDetail?.author?.name.orEmpty()
         if (videoDetail?.ugcSeason != null) {
             updateUgcSeasonSectionVideoList(0)
         } else {

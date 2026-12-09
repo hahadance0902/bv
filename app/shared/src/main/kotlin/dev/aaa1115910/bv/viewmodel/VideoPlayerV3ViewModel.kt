@@ -39,6 +39,7 @@ import dev.aaa1115910.bv.player.entity.Resolution
 import dev.aaa1115910.bv.player.entity.VideoAspectRatio
 import dev.aaa1115910.bv.player.entity.VideoCodec
 import dev.aaa1115910.bv.player.entity.VideoListItemData
+import dev.aaa1115910.bv.repository.LocalLibraryRepository
 import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.fException
@@ -297,6 +298,17 @@ class VideoPlayerV3ViewModel(
             addLogs("加载视频地址成功")
             loadState = RequestState.Success
             logger.fInfo { "Load play url success" }
+            LocalLibraryRepository.recordWatchHistory(
+                avid = avid,
+                cid = cid,
+                title = title.ifBlank { partTitle },
+                cover = videoInfoRepository.currentCover,
+                upName = videoInfoRepository.currentUpName,
+                playedTime = lastPlayed,
+                fromSeason = fromSeason,
+                epid = if (epid > 0) epid else null,
+                seasonId = if (seasonId > 0) seasonId else null
+            )
         }
     }
 

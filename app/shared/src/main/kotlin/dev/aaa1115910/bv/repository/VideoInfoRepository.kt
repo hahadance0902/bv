@@ -6,4 +6,6 @@ import org.koin.core.annotation.Single
 @Single
 class VideoInfoRepository {
     val videoList = mutableListOf<VideoListItem>()
+    var currentCover: String = ""
+    var currentUpName: String = ""
 }

@@ -43,6 +43,9 @@ import dev.aaa1115910.bv.tv.activities.user.UserInfoActivity
 import dev.aaa1115910.bv.tv.screens.main.DrawerContent
 import dev.aaa1115910.bv.tv.screens.main.DrawerItem
 import dev.aaa1115910.bv.tv.screens.main.HomeContent
+import dev.aaa1115910.bv.tv.screens.main.PlaylistScreen
+import dev.aaa1115910.bv.tv.screens.main.WatchHistoryScreen
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.tv.screens.main.PgcContent
 import dev.aaa1115910.bv.tv.screens.main.UgcContent
 import dev.aaa1115910.bv.tv.screens.search.SearchInputScreen
@@ -75,25 +78,39 @@ fun MainScreen(
     val ugcFocusRequester = remember { FocusRequester() }
     val pgcFocusRequester = remember { FocusRequester() }
     val searchFocusRequester = remember { FocusRequester() }
+    val watchHistoryFocusRequester = remember { FocusRequester() }
+    val playlistFocusRequester = remember { FocusRequester() }
+    val drawerFocusRequester = remember { FocusRequester() }
+    var isDrawerFocused by remember { mutableStateOf(false) }
 
     val handleBack = {
-        val currentTime = System.currentTimeMillis()
-        if (currentTime - lastPressBack < 1000 * 3) {
-            logger.fInfo { "Exiting bug video" }
-            (context as Activity).finish()
+        val shouldFocusDrawer = (selectedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
+                (Prefs.doubleBackExitOnDrawer && !isDrawerFocused)
+        if (shouldFocusDrawer) {
+            runCatching { drawerFocusRequester.requestFocus() }
         } else {
-            lastPressBack = currentTime
-            R.string.home_press_back_again_to_exit.toast(context)
+            val currentTime = System.currentTimeMillis()
+            if (currentTime - lastPressBack < 1000 * 3) {
+                logger.fInfo { "Exiting bug video" }
+                (context as Activity).finish()
+            } else {
+                lastPressBack = currentTime
+                R.string.home_press_back_again_to_exit.toast(context)
+            }
         }
     }
 
     val onFocusToContent: () -> Unit = {
-        when (selectedDrawerItem) {
-            DrawerItem.Home -> mainFocusRequester.requestFocus()
-            DrawerItem.UGC -> ugcFocusRequester.requestFocus()
-            DrawerItem.PGC -> pgcFocusRequester.requestFocus()
-            DrawerItem.Search -> searchFocusRequester.requestFocus()
-            else -> {}
+        runCatching {
+            when (selectedDrawerItem) {
+                DrawerItem.Home -> mainFocusRequester.requestFocus()
+                DrawerItem.WatchHistory -> watchHistoryFocusRequester.requestFocus()
+                DrawerItem.Playlist -> playlistFocusRequester.requestFocus()
+                DrawerItem.UGC -> ugcFocusRequester.requestFocus()
+                DrawerItem.PGC -> pgcFocusRequester.requestFocus()
+                DrawerItem.Search -> searchFocusRequester.requestFocus()
+                else -> {}
+            }
         }
     }
 
@@ -118,6 +135,8 @@ fun MainScreen(
                 username = userViewModel.username,
                 //avatar = "https://i2.hdslb.com/bfs/face/ef0457addb24141e15dfac6fbf45293ccf1e32ab.jpg",
                 //username = "碧诗",
+                drawerFocusRequester = drawerFocusRequester,
+                onDrawerFocusChanged = { isDrawerFocused = it },
                 onDrawerItemChanged = { selectedDrawerItem = it },
                 onOpenSettings = {
                     context.startActivity(Intent(context, SettingsActivity::class.java))
@@ -152,6 +171,8 @@ fun MainScreen(
             ) { screen ->
                 when (screen) {
                     DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
+                    DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
+                    DrawerItem.Playlist -> PlaylistScreen(defaultFocusRequester = playlistFocusRequester)
                     DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
                     DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
                     DrawerItem.Search -> SearchInputScreen(defaultFocusRequester = searchFocusRequester)

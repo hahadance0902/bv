@@ -58,16 +58,27 @@ object OkHttpUtil {
                 } else {
                     original
                 }
-                val response = chain.proceed(request)
+                var response = chain.proceed(request)
                 if (response.code == 567 && request.header("Range") == null) {
                     response.close()
                     val retryRequest = request.newBuilder()
                         .header("Range", "bytes=0-")
                         .build()
-                    chain.proceed(retryRequest)
-                } else {
-                    response
+                    response = chain.proceed(retryRequest)
+                } else if (response.code == 403) {
+                    response.close()
+                    val retryBuilder = request.newBuilder()
+                    if (request.header("Referer") == null) {
+                        retryBuilder.header("Referer", "https://www.bilibili.com")
+                    }
+                    if (request.url.host.contains("akamaized.net") && request.header("Range") != null) {
+                        retryBuilder.removeHeader("Range")
+                    } else if (request.header("Range") == null) {
+                        retryBuilder.header("Range", "bytes=0-")
+                    }
+                    response = chain.proceed(retryBuilder.build())
                 }
+                response
             }
             .build()
     }

@@ -11,6 +11,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.repository.UserRepository
 import dev.aaa1115910.bv.tv.screens.MainScreen
 import dev.aaa1115910.bv.tv.screens.RegionBlockScreen
@@ -61,7 +72,18 @@ class MainActivity : ComponentActivity() {
 
             BVTheme {
                 if (isChecking) {
-                    //避免在检查网络的期间加载屏幕内容，导致检查完毕后显示屏幕内容时出现初始焦点未成功设置的问题
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color.Black),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                            contentDescription = null,
+                            modifier = Modifier.size(160.dp)
+                        )
+                    }
                 } else if (isMainlandChina) {
                     RegionBlockScreen()
                 } else {

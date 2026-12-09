@@ -576,6 +576,8 @@ fun VideoInfoScreen(
                                     videoInfoRepository.videoList.clear()
                                     videoInfoRepository.videoList.addAll(partVideoList)
                                 }
+                                videoInfoRepository.currentCover = videoDetailViewModel.videoDetail?.cover.orEmpty()
+                                videoInfoRepository.currentUpName = videoDetailViewModel.videoDetail?.author?.name.orEmpty()
 
                                 val lastPlayedPage =
                                     videoDetailViewModel.videoDetail!!.pages.find { it.cid == lastPlayedCid }

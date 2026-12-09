@@ -4,12 +4,15 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.ArrowDropUp
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Text
 import dev.aaa1115910.bv.R
@@ -61,6 +65,7 @@ fun UISetting(
 
     var showDensityDialog by remember { mutableStateOf(false) }
     var showThemeTypeDialog by remember { mutableStateOf(false) }
+    var showTvInterfaceDialog by remember { mutableStateOf(false) }
     val density by Prefs.densityFlow.collectAsState(context.resources.displayMetrics.widthPixels / 960f)
     val themeType by Prefs.themeTypeFlow.collectAsState(Prefs.themeType)
 
@@ -94,6 +99,13 @@ fun UISetting(
                         onClick = { showThemeTypeDialog = true }
                     )
                 }
+                item {
+                    SettingListItem(
+                        title = "電視介面設定",
+                        supportText = "設定 Google TV 模式下的播放資訊、左側工具列項目及返回行為",
+                        onClick = { showTvInterfaceDialog = true }
+                    )
+                }
             }
         }
     }
@@ -110,6 +122,11 @@ fun UISetting(
         onHideDialog = { showThemeTypeDialog = false },
         themeType = themeType,
         onThemeTypeChange = { Prefs.themeType = it }
+    )
+
+    TvInterfaceSettingDialog(
+        show = showTvInterfaceDialog,
+        onHideDialog = { showTvInterfaceDialog = false }
     )
 }
 
@@ -241,4 +258,96 @@ private fun ThemeTypeDialogPreview() {
             onThemeTypeChange = {}
         )
     }
+}
+
+@Composable
+private fun TvInterfaceSettingDialog(
+    show: Boolean,
+    onHideDialog: () -> Unit
+) {
+    if (!show) return
+
+    val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
+    val showDrawerHome by Prefs.showDrawerHomeFlow.collectAsState(Prefs.showDrawerHome)
+    val showDrawerWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(Prefs.showDrawerWatchHistory)
+    val showDrawerPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(Prefs.showDrawerPlaylist)
+    val showDrawerSearch by Prefs.showDrawerSearchFlow.collectAsState(Prefs.showDrawerSearch)
+    val showDrawerUgc by Prefs.showDrawerUgcFlow.collectAsState(Prefs.showDrawerUgc)
+    val showDrawerPgc by Prefs.showDrawerPgcFlow.collectAsState(Prefs.showDrawerPgc)
+    val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
+
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    val options = listOf(
+        Triple("播放時顯示左上方透明背景影片資訊", showPlayerTopLeftInfo) { checked: Boolean ->
+            Prefs.showPlayerTopLeftInfo = checked
+        },
+        Triple("左側工具列：顯示「首頁」", showDrawerHome) { checked: Boolean ->
+            Prefs.showDrawerHome = checked
+        },
+        Triple("左側工具列：顯示「觀看記錄」", showDrawerWatchHistory) { checked: Boolean ->
+            Prefs.showDrawerWatchHistory = checked
+        },
+        Triple("左側工具列：顯示「播放清單」", showDrawerPlaylist) { checked: Boolean ->
+            Prefs.showDrawerPlaylist = checked
+        },
+        Triple("左側工具列：顯示「搜尋」", showDrawerSearch) { checked: Boolean ->
+            Prefs.showDrawerSearch = checked
+        },
+        Triple("左側工具列：顯示「UGC」", showDrawerUgc) { checked: Boolean ->
+            Prefs.showDrawerUgc = checked
+        },
+        Triple("左側工具列：顯示「PGC」", showDrawerPgc) { checked: Boolean ->
+            Prefs.showDrawerPgc = checked
+        },
+        Triple("焦點在左側工具列時連按兩次 Back 退出", doubleBackExitOnDrawer) { checked: Boolean ->
+            Prefs.doubleBackExitOnDrawer = checked
+        },
+    )
+
+    TvAlertDialog(
+        onDismissRequest = onHideDialog,
+        title = { Text(text = "電視介面設定") },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 360.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(options.size) { index ->
+                    val (label, checked, onChanged) = options[index]
+                    ListItem(
+                        modifier = if (index == 0) Modifier.focusRequester(focusRequester) else Modifier,
+                        selected = checked,
+                        onClick = { onChanged(!checked) },
+                        headlineContent = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = null
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            OutlinedButton(onClick = onHideDialog) {
+                Text(text = "完成")
+            }
+        }
+    )
 }

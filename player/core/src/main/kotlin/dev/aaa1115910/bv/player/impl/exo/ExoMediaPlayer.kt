@@ -69,12 +69,15 @@ class ExoMediaPlayer(
 
     @OptIn(UnstableApi::class)
     override fun playUrl(videoUrl: String?, audioUrl: String?) {
+        val errorPolicy = androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(5)
         val videoMediaSource = videoUrl?.let {
             ProgressiveMediaSource.Factory(dataSourceFactory)
+                .setLoadErrorHandlingPolicy(errorPolicy)
                 .createMediaSource(MediaItem.fromUri(it))
         }
         val audioMediaSource = audioUrl?.let {
             ProgressiveMediaSource.Factory(dataSourceFactory)
+                .setLoadErrorHandlingPolicy(errorPolicy)
                 .createMediaSource(MediaItem.fromUri(it))
         }
 

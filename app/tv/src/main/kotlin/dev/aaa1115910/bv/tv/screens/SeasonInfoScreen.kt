@@ -342,6 +342,8 @@ fun SeasonInfoScreen(
                                 }
                                 videoInfoRepository.videoList.clear()
                                 videoInfoRepository.videoList.addAll(partVideoList)
+                                videoInfoRepository.currentCover = seasonViewModel.seasonData?.cover.orEmpty()
+                                videoInfoRepository.currentUpName = ""
                             }
                         },
                         onClickFollow = onClickFollow,

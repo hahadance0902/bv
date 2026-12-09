@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.OndemandVideo
@@ -17,6 +19,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +47,7 @@ import androidx.tv.material3.Text
 import androidx.tv.material3.rememberDrawerState
 import coil.compose.AsyncImage
 import dev.aaa1115910.bv.ui.theme.BVTheme
+import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.ifElse
 import dev.aaa1115910.bv.util.isDpadRight
 import dev.aaa1115910.bv.util.isKeyDown
@@ -55,6 +59,8 @@ fun NavigationDrawerScope.DrawerContent(
     isLogin: Boolean = false,
     avatar: String = "",
     username: String = "",
+    drawerFocusRequester: FocusRequester = remember { FocusRequester() },
+    onDrawerFocusChanged: (Boolean) -> Unit = {},
     onDrawerItemChanged: (DrawerItem) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onShowUserPanel: () -> Unit = {},
@@ -64,6 +70,13 @@ fun NavigationDrawerScope.DrawerContent(
     var selectedItem by remember { mutableStateOf(DrawerItem.Home) }
     val centerFocusRequester = remember { FocusRequester() }
     var tabMoved by remember { mutableStateOf(true) }
+
+    val showHome by Prefs.showDrawerHomeFlow.collectAsState(initial = Prefs.showDrawerHome)
+    val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(initial = Prefs.showDrawerWatchHistory)
+    val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(initial = Prefs.showDrawerPlaylist)
+    val showSearch by Prefs.showDrawerSearchFlow.collectAsState(initial = Prefs.showDrawerSearch)
+    val showUgc by Prefs.showDrawerUgcFlow.collectAsState(initial = Prefs.showDrawerUgc)
+    val showPgc by Prefs.showDrawerPgcFlow.collectAsState(initial = Prefs.showDrawerPgc)
 
     LaunchedEffect(selectedItem) {
         tabMoved = false
@@ -78,6 +91,8 @@ fun NavigationDrawerScope.DrawerContent(
         modifier = modifier
             .fillMaxHeight()
             .padding(12.dp)
+            .focusRequester(drawerFocusRequester)
+            .onFocusChanged { onDrawerFocusChanged(it.hasFocus) }
             .onPreviewKeyEvent { keyEvent ->
                 if (keyEvent.isDpadRight()) {
                     if (keyEvent.isKeyDown()) {
@@ -135,22 +150,25 @@ fun NavigationDrawerScope.DrawerContent(
                 maxLines = 1
             )
         }
+        val visibleItems = listOfNotNull(
+            DrawerItem.Search.takeIf { showSearch },
+            DrawerItem.Home.takeIf { showHome },
+            DrawerItem.WatchHistory.takeIf { showWatchHistory },
+            DrawerItem.Playlist.takeIf { showPlaylist },
+            DrawerItem.UGC.takeIf { showUgc },
+            DrawerItem.PGC.takeIf { showPgc },
+        )
         LazyColumn(
             modifier = Modifier.focusRestorer(centerFocusRequester),
             verticalArrangement = Arrangement.Center
         ) {
-            listOf(
-                DrawerItem.Search,
-                DrawerItem.Home,
-                DrawerItem.UGC,
-                DrawerItem.PGC,
-            ).forEach { item ->
+            visibleItems.forEachIndexed { index, item ->
                 item {
                     NavigationDrawerItem(
                         modifier = Modifier
                             .onFocusChanged { if (it.hasFocus) selectedItem = item }
                             .ifElse(
-                                item == DrawerItem.Home,
+                                item == DrawerItem.Home || (!showHome && index == 0),
                                 Modifier.focusRequester(centerFocusRequester)
                             ),
                         onClick = { selectedItem = item },
@@ -190,6 +208,8 @@ enum class DrawerItem(
     User(displayName = "點擊登入", displayIcon = Icons.Default.AccountCircle),
     Search(displayName = "搜尋", displayIcon = Icons.Default.Search),
     Home(displayName = "首頁", displayIcon = Icons.Default.Home),
+    WatchHistory(displayName = "觀看記錄", displayIcon = Icons.Default.History),
+    Playlist(displayName = "播放清單", displayIcon = Icons.AutoMirrored.Rounded.PlaylistPlay),
     UGC(displayName = "UGC", displayIcon = Icons.Default.OndemandVideo),
     PGC(displayName = "PGC", displayIcon = Icons.Default.Movie),
     Settings(displayName = "設定", displayIcon = Icons.Default.Settings), ;

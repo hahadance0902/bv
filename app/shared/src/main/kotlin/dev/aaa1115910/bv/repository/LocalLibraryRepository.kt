@@ -1,0 +1,253 @@
+package dev.aaa1115910.bv.repository
+
+import dev.aaa1115910.bv.BVApp
+import dev.aaa1115910.bv.entity.carddata.VideoCardData
+import io.github.oshai.kotlinlogging.KotlinLogging
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+import java.util.UUID
+
+@Serializable
+data class WatchHistoryItem(
+    val avid: Long,
+    val cid: Long = 0L,
+    val title: String,
+    val cover: String = "",
+    val upName: String = "",
+    val playedTime: Int = 0,
+    val fromSeason: Boolean = false,
+    val epid: Int? = null,
+    val seasonId: Int? = null,
+    val updatedAt: Long = System.currentTimeMillis()
+) {
+    fun toVideoCardData(): VideoCardData = VideoCardData(
+        avid = avid,
+        title = title,
+        cover = cover,
+        upName = upName,
+        jumpToSeason = fromSeason,
+        epId = epid
+    )
+
+    fun toPlaylistVideoItem(): PlaylistVideoItem = PlaylistVideoItem(
+        avid = avid,
+        title = title,
+        cover = cover,
+        upName = upName,
+        jumpToSeason = fromSeason,
+        epId = epid
+    )
+}
+
+@Serializable
+data class PlaylistVideoItem(
+    val avid: Long,
+    val title: String,
+    val cover: String = "",
+    val upName: String = "",
+    val time: Long? = null,
+    val jumpToSeason: Boolean = false,
+    val epId: Int? = null
+) {
+    fun toVideoCardData(): VideoCardData = VideoCardData(
+        avid = avid,
+        title = title,
+        cover = cover,
+        upName = upName,
+        time = time,
+        jumpToSeason = jumpToSeason,
+        epId = epId
+    )
+}
+
+fun VideoCardData.toPlaylistVideoItem(): PlaylistVideoItem = PlaylistVideoItem(
+    avid = avid,
+    title = title,
+    cover = cover,
+    upName = upName,
+    time = time,
+    jumpToSeason = jumpToSeason,
+    epId = epId
+)
+
+@Serializable
+data class PlaylistGroup(
+    val id: String = UUID.randomUUID().toString(),
+    val name: String,
+    val items: List<PlaylistVideoItem> = emptyList(),
+    val createdAt: Long = System.currentTimeMillis()
+)
+
+object LocalLibraryRepository {
+    private val logger = KotlinLogging.logger {}
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        prettyPrint = false
+    }
+
+    private const val WATCH_HISTORY_FILE = "watch_history.json"
+    private const val PLAYLISTS_FILE = "playlists.json"
+    private const val MAX_WATCH_HISTORY = 200
+
+    private val lock = Any()
+
+    private val _watchHistoryFlow = MutableStateFlow<List<WatchHistoryItem>>(emptyList())
+    val watchHistoryFlow: StateFlow<List<WatchHistoryItem>> = _watchHistoryFlow.asStateFlow()
+
+    private val _playlistsFlow = MutableStateFlow<List<PlaylistGroup>>(emptyList())
+    val playlistsFlow: StateFlow<List<PlaylistGroup>> = _playlistsFlow.asStateFlow()
+
+    init {
+        reloadFromDisk()
+    }
+
+    fun reloadFromDisk() {
+        synchronized(lock) {
+            _watchHistoryFlow.value = readWatchHistoryFromDisk()
+            _playlistsFlow.value = readPlaylistsFromDisk()
+        }
+    }
+
+    private fun watchHistoryFile(): File = File(BVApp.context.filesDir, WATCH_HISTORY_FILE)
+    private fun playlistsFile(): File = File(BVApp.context.filesDir, PLAYLISTS_FILE)
+
+    private fun readWatchHistoryFromDisk(): List<WatchHistoryItem> = runCatching {
+        val file = watchHistoryFile()
+        if (!file.exists()) return emptyList()
+        json.decodeFromString<List<WatchHistoryItem>>(file.readText())
+    }.onFailure {
+        logger.warn(it) { "Failed to read watch history" }
+    }.getOrDefault(emptyList())
+
+    private fun writeWatchHistoryToDisk(items: List<WatchHistoryItem>) {
+        runCatching {
+            watchHistoryFile().writeText(json.encodeToString(items))
+        }.onFailure {
+            logger.warn(it) { "Failed to write watch history" }
+        }
+    }
+
+    private fun readPlaylistsFromDisk(): List<PlaylistGroup> = runCatching {
+        val file = playlistsFile()
+        if (!file.exists()) return emptyList()
+        json.decodeFromString<List<PlaylistGroup>>(file.readText())
+    }.onFailure {
+        logger.warn(it) { "Failed to read playlists" }
+    }.getOrDefault(emptyList())
+
+    private fun writePlaylistsToDisk(groups: List<PlaylistGroup>) {
+        runCatching {
+            playlistsFile().writeText(json.encodeToString(groups))
+        }.onFailure {
+            logger.warn(it) { "Failed to write playlists" }
+        }
+    }
+
+    fun recordWatchHistory(
+        avid: Long,
+        cid: Long,
+        title: String,
+        cover: String = "",
+        upName: String = "",
+        playedTime: Int = 0,
+        fromSeason: Boolean = false,
+        epid: Int? = null,
+        seasonId: Int? = null
+    ) {
+        if (avid <= 0L || title.isBlank()) return
+        synchronized(lock) {
+            val current = _watchHistoryFlow.value.toMutableList()
+            val existing = current.firstOrNull { it.avid == avid }
+            current.removeAll { it.avid == avid }
+            val newItem = WatchHistoryItem(
+                avid = avid,
+                cid = cid,
+                title = title,
+                cover = cover.ifBlank { existing?.cover.orEmpty() },
+                upName = upName.ifBlank { existing?.upName.orEmpty() },
+                playedTime = playedTime,
+                fromSeason = fromSeason,
+                epid = epid ?: existing?.epid,
+                seasonId = seasonId ?: existing?.seasonId,
+                updatedAt = System.currentTimeMillis()
+            )
+            current.add(0, newItem)
+            val trimmed = if (current.size > MAX_WATCH_HISTORY) {
+                current.take(MAX_WATCH_HISTORY)
+            } else {
+                current
+            }
+            _watchHistoryFlow.value = trimmed
+            writeWatchHistoryToDisk(trimmed)
+        }
+    }
+
+    fun removeWatchHistory(avid: Long) {
+        synchronized(lock) {
+            val updated = _watchHistoryFlow.value.filterNot { it.avid == avid }
+            _watchHistoryFlow.value = updated
+            writeWatchHistoryToDisk(updated)
+        }
+    }
+
+    fun createPlaylist(name: String, initialItem: PlaylistVideoItem? = null): PlaylistGroup? {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return null
+        synchronized(lock) {
+            val current = _playlistsFlow.value.toMutableList()
+            val existingIndex = current.indexOfFirst { it.name == trimmedName }
+            val resultGroup: PlaylistGroup
+            if (existingIndex >= 0) {
+                val existing = current[existingIndex]
+                val updatedItems = if (initialItem != null && existing.items.none { it.avid == initialItem.avid }) {
+                    listOf(initialItem) + existing.items
+                } else {
+                    existing.items
+                }
+                resultGroup = existing.copy(items = updatedItems)
+                current[existingIndex] = resultGroup
+            } else {
+                resultGroup = PlaylistGroup(
+                    name = trimmedName,
+                    items = if (initialItem != null) listOf(initialItem) else emptyList()
+                )
+                current.add(0, resultGroup)
+            }
+            _playlistsFlow.value = current
+            writePlaylistsToDisk(current)
+            return resultGroup
+        }
+    }
+
+    fun toggleVideoInPlaylist(groupId: String, item: PlaylistVideoItem) {
+        synchronized(lock) {
+            val current = _playlistsFlow.value.toMutableList()
+            val index = current.indexOfFirst { it.id == groupId }
+            if (index < 0) return
+            val group = current[index]
+            val exists = group.items.any { it.avid == item.avid }
+            val updatedItems = if (exists) {
+                group.items.filterNot { it.avid == item.avid }
+            } else {
+                listOf(item) + group.items
+            }
+            current[index] = group.copy(items = updatedItems)
+            _playlistsFlow.value = current
+            writePlaylistsToDisk(current)
+        }
+    }
+
+    fun deletePlaylist(groupId: String) {
+        synchronized(lock) {
+            val updated = _playlistsFlow.value.filterNot { it.id == groupId }
+            _playlistsFlow.value = updated
+            writePlaylistsToDisk(updated)
+        }
+    }
+}

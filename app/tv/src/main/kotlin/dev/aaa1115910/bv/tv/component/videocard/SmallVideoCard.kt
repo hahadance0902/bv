@@ -51,7 +51,9 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.tv.component.UpIcon
+import dev.aaa1115910.bv.tv.component.VideoPlaylistMenuHost
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
+import dev.aaa1115910.bv.repository.toPlaylistVideoItem
 import dev.aaa1115910.bv.ui.theme.BVTheme
 import dev.aaa1115910.bv.util.ImageSize
 import dev.aaa1115910.bv.util.resizedImageUrl
@@ -61,11 +63,12 @@ fun SmallVideoCard(
     modifier: Modifier = Modifier,
     data: VideoCardData,
     onClick: () -> Unit = {},
-    onLongClick: () -> Unit = {},
+    onLongClick: (() -> Unit)? = null,
     onFocus: () -> Unit = {}
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
+    var showPlaylistMenu by remember { mutableStateOf(false) }
 
     SmallVideoCardContent(
         modifier = modifier
@@ -77,12 +80,26 @@ fun SmallVideoCard(
         hasFocus = hasFocus,
         interactionSource = interactionSource,
         onClick = onClick,
-        onLongClick = onLongClick,
+        onLongClick = {
+            if (onLongClick != null) {
+                onLongClick()
+            } else {
+                showPlaylistMenu = true
+            }
+        },
         onFocusChanged = {
             hasFocus = it
             if (it) onFocus()
         }
     )
+
+    if (showPlaylistMenu) {
+        VideoPlaylistMenuHost(
+            showMenu = showPlaylistMenu,
+            videoItem = data.toPlaylistVideoItem(),
+            onDismiss = { showPlaylistMenu = false }
+        )
+    }
 }
 
 @Composable

@@ -1,5 +1,8 @@
 package dev.aaa1115910.bv.tv.screens.settings.content
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,12 +32,18 @@ import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.tv.component.TvAlertDialog
 import dev.aaa1115910.bv.tv.component.settings.SettingListItem
 import dev.aaa1115910.bv.tv.screens.settings.SettingsMenuNavItem
+import dev.aaa1115910.bv.util.BackupRestoreUtil
+import dev.aaa1115910.bv.util.BackupResult
 import dev.aaa1115910.bv.util.LogCatcherUtil
+import dev.aaa1115910.bv.util.RestoreResult
 import dev.aaa1115910.bv.util.fInfo
+import dev.aaa1115910.bv.util.toast
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.system.exitProcess
 
 @Composable
 fun StorageSetting(
@@ -173,6 +182,102 @@ fun StorageSetting(
                             showConfirmDialog = true
                         }
                     )
+                }
+
+                item {
+                    SettingListItem(
+                        title = "備份設定",
+                        supportText = "備份設定、播放清單、觀看記錄與搜尋記錄至下載路徑 bv/bv.zip",
+                        onClick = {
+                            scope.launch(Dispatchers.IO) {
+                                val result = BackupRestoreUtil.backup(context)
+                                withContext(Dispatchers.Main) {
+                                    when (result) {
+                                        is BackupResult.Success -> "備份成功：${result.path}".toast(context)
+                                        is BackupResult.Error -> "備份失敗：${result.message}".toast(context)
+                                    }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                item {
+                    var showRestoreConfirmDialog by remember { mutableStateOf(false) }
+
+                    val restartApp = {
+                        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                        if (launchIntent != null) {
+                            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                            context.startActivity(launchIntent)
+                        }
+                        exitProcess(0)
+                    }
+
+                    val restorePickerLauncher = rememberLauncherForActivityResult(
+                        contract = ActivityResultContracts.OpenDocument()
+                    ) { uri ->
+                        if (uri != null) {
+                            scope.launch(Dispatchers.IO) {
+                                val result = BackupRestoreUtil.restoreFromUri(context, uri)
+                                withContext(Dispatchers.Main) {
+                                    when (result) {
+                                        is RestoreResult.Success -> {
+                                            "還原成功，正在重新啟動應用程式".toast(context)
+                                            restartApp()
+                                        }
+                                        is RestoreResult.Error -> "還原失敗：${result.message}".toast(context)
+                                        else -> "找不到備份檔案".toast(context)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    SettingListItem(
+                        title = "還原設定",
+                        supportText = "從下載路徑 bv/bv.zip 還原所有設定與瀏覽資訊",
+                        onClick = { showRestoreConfirmDialog = true }
+                    )
+
+                    if (showRestoreConfirmDialog) {
+                        TvAlertDialog(
+                            onDismissRequest = { showRestoreConfirmDialog = false },
+                            title = { Text(text = "還原設定") },
+                            text = { Text(text = "確定要從下載路徑 bv/bv.zip 還原所有設定與瀏覽資訊嗎？目前的資料將會被覆蓋，還原後將自動重啟。") },
+                            dismissButton = {
+                                OutlinedButton(onClick = { showRestoreConfirmDialog = false }) {
+                                    Text(text = "取消")
+                                }
+                            },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        showRestoreConfirmDialog = false
+                                        scope.launch(Dispatchers.IO) {
+                                            val result = BackupRestoreUtil.restoreFromFixedPath(context)
+                                            withContext(Dispatchers.Main) {
+                                                when (result) {
+                                                    is RestoreResult.Success -> {
+                                                        "還原成功，正在重新啟動應用程式".toast(context)
+                                                        restartApp()
+                                                    }
+                                                    is RestoreResult.NeedsFilePicker -> {
+                                                        "請選取下載資料夾中的 bv/bv.zip".toast(context)
+                                                        restorePickerLauncher.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+                                                    }
+                                                    is RestoreResult.NotFound -> "找不到下載路徑中的 bv/bv.zip".toast(context)
+                                                    is RestoreResult.Error -> "還原失敗：${result.message}".toast(context)
+                                                }
+                                            }
+                                        }
+                                    }
+                                ) {
+                                    Text(text = "確認還原")
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
