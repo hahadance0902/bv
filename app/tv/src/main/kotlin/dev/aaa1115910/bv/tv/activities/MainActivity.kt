@@ -1,5 +1,6 @@
 package dev.aaa1115910.bv.tv.activities
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -21,11 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.repository.UserRepository
+import dev.aaa1115910.bv.repository.VideoInfoRepository
 import dev.aaa1115910.bv.tv.screens.MainScreen
 import dev.aaa1115910.bv.tv.screens.RegionBlockScreen
 import dev.aaa1115910.bv.tv.screens.user.lock.UnlockUserScreen
+import dev.aaa1115910.bv.tv.util.IntentUrlUtil
 import dev.aaa1115910.bv.ui.theme.BVTheme
 import dev.aaa1115910.bv.util.NetworkUtil
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -36,7 +40,18 @@ import org.koin.android.ext.android.inject
 class MainActivity : ComponentActivity() {
 
     private val userRepository: UserRepository by inject()
+    private val videoDetailRepository: VideoDetailRepository by inject()
+    private val videoInfoRepository: VideoInfoRepository by inject()
     private val logger = KotlinLogging.logger {}
+    private var pendingIntentUrl by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        IntentUrlUtil.extractUrlFromIntent(intent)?.let { url ->
+            pendingIntentUrl = url
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         var keepSplashScreen = true
@@ -44,6 +59,7 @@ class MainActivity : ComponentActivity() {
             setKeepOnScreenCondition { keepSplashScreen }
         }
         super.onCreate(savedInstanceState)
+        pendingIntentUrl = IntentUrlUtil.extractUrlFromIntent(intent)
 
         setContent {
             val scope = rememberCoroutineScope()
@@ -67,6 +83,19 @@ class MainActivity : ComponentActivity() {
                     isMainlandChina = NetworkUtil.isMainlandChina()
                     isCheckingNetwork = false
                     keepSplashScreen = false
+                }
+            }
+
+            LaunchedEffect(pendingIntentUrl, isChecking, isMainlandChina, userLockLocked) {
+                val url = pendingIntentUrl
+                if (url != null && !isChecking && !isMainlandChina && !userLockLocked) {
+                    pendingIntentUrl = null
+                    IntentUrlUtil.playUrlFromIntent(
+                        context = this@MainActivity,
+                        rawUrl = url,
+                        videoDetailRepository = videoDetailRepository,
+                        videoInfoRepository = videoInfoRepository
+                    )
                 }
             }
 
