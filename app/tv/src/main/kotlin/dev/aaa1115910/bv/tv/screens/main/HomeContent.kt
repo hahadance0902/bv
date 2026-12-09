@@ -54,9 +54,11 @@ fun HomeContent(
         modifier = modifier
             .fillMaxSize()
             .padding(top = 24.dp)
-            .focusRequester(navFocusRequester)
     ) {
-        RecommendScreen(lazyListState = recommendState)
+        RecommendScreen(
+            lazyListState = recommendState,
+            navFocusRequester = navFocusRequester
+        )
     }
 }
 
@@ -76,7 +78,6 @@ fun PopularContent(
         modifier = modifier
             .fillMaxSize()
             .padding(top = 24.dp)
-            .focusRequester(navFocusRequester)
     ) {
         if (popularViewModel.popularVideoList.isEmpty()) {
             Box(
@@ -86,7 +87,10 @@ fun PopularContent(
                 LoadingTip()
             }
         } else {
-            PopularScreen(lazyListState = popularState)
+            PopularScreen(
+                lazyListState = popularState,
+                navFocusRequester = navFocusRequester
+            )
         }
     }
 }
@@ -107,7 +111,6 @@ fun DynamicsContent(
         modifier = modifier
             .fillMaxSize()
             .padding(top = 24.dp)
-            .focusRequester(navFocusRequester)
     ) {
         if (dynamicViewModel.loadingVideo && dynamicViewModel.dynamicVideoList.isEmpty()) {
             Box(
@@ -117,7 +120,10 @@ fun DynamicsContent(
                 LoadingTip()
             }
         } else {
-            DynamicsScreen(lazyListState = dynamicState)
+            DynamicsScreen(
+                lazyListState = dynamicState,
+                navFocusRequester = navFocusRequester
+            )
         }
     }
 }

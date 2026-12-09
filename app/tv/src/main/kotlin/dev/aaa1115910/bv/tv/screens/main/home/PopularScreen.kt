@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import dev.aaa1115910.biliapi.entity.ugc.UgcItem
@@ -34,6 +36,7 @@ import org.koin.androidx.compose.koinViewModel
 fun PopularScreen(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState,
+    navFocusRequester: FocusRequester = remember { FocusRequester() },
     popularViewModel: PopularViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -70,6 +73,7 @@ fun PopularScreen(
             horizontalArrangement = Arrangement.spacedBy(24.dp),
             itemContent = { index, item ->
                 SmallVideoCard(
+                    modifier = if (index == 0) Modifier.focusRequester(navFocusRequester) else Modifier,
                     data = VideoCardData(
                         avid = item.aid,
                         title = item.title,

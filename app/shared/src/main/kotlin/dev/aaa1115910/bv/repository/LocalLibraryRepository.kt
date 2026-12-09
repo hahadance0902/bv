@@ -141,6 +141,8 @@ object LocalLibraryRepository {
         val file = watchHistoryFile()
         if (!file.exists()) return emptyList()
         json.decodeFromString<List<WatchHistoryItem>>(file.readText())
+            .sortedByDescending { it.updatedAt }
+            .distinctBy { it.avid }
     }.onFailure {
         logger.warn(it) { "Failed to read watch history" }
     }.getOrDefault(emptyList())
@@ -215,13 +217,16 @@ object LocalLibraryRepository {
         if (avid <= 0L) return
         synchronized(lock) {
             val current = _watchHistoryFlow.value.toMutableList()
-            val index = current.indexOfFirst { it.avid == avid }
-            if (index >= 0) {
-                val existing = current[index]
-                current[index] = existing.copy(
-                    playedTime = playedTime.coerceAtLeast(0),
-                    duration = if (duration > 0) duration else existing.duration,
-                    updatedAt = System.currentTimeMillis()
+            val existing = current.firstOrNull { it.avid == avid }
+            if (existing != null) {
+                current.removeAll { it.avid == avid }
+                current.add(
+                    0,
+                    existing.copy(
+                        playedTime = playedTime.coerceAtLeast(0),
+                        duration = if (duration > 0) duration else existing.duration,
+                        updatedAt = System.currentTimeMillis()
+                    )
                 )
                 _watchHistoryFlow.value = current
                 refreshProgressMap(current)

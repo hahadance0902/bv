@@ -50,6 +50,7 @@ import org.koin.androidx.compose.koinViewModel
 fun PgcContent(
     modifier: Modifier = Modifier,
     navFocusRequester: FocusRequester,
+    refreshTrigger: Int = 0
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("PgcContent")
@@ -65,6 +66,12 @@ fun PgcContent(
     var focusOnContent by remember { mutableStateOf(false) }
     var isReady by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(refreshTrigger) {
+        if (refreshTrigger > 0) {
+            refreshKey++
+        }
+    }
 
     val currentListOnTop by remember {
         derivedStateOf {
@@ -136,7 +143,9 @@ fun PgcContent(
                 .padding(innerPadding)
                 .onFocusChanged { focusOnContent = it.hasFocus }
         ) {
-            androidx.compose.runtime.key(refreshKey) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                dev.aaa1115910.bv.tv.screens.main.pgc.LocalPgcRefreshKey provides refreshKey
+            ) {
                 AnimatedContent(
                     targetState = selectedTab,
                     label = "pgc animated content",

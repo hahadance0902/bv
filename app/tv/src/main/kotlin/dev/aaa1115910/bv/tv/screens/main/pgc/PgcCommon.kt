@@ -25,6 +25,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +70,8 @@ import dev.aaa1115910.bv.util.toast
 import dev.aaa1115910.bv.viewmodel.pgc.FeedListType
 import dev.aaa1115910.bv.viewmodel.pgc.PgcViewModel
 
+val LocalPgcRefreshKey = compositionLocalOf { 0 }
+
 @Composable
 fun PgcScaffold(
     modifier: Modifier = Modifier,
@@ -77,7 +81,14 @@ fun PgcScaffold(
     featureButtons: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val refreshKey = LocalPgcRefreshKey.current
     val carouselFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(refreshKey) {
+        if (refreshKey > 0) {
+            pgcViewModel.reloadAll()
+        }
+    }
 
     val carouselItems = pgcViewModel.carouselItems
     val pgcFeeds = pgcViewModel.feedItems

@@ -98,6 +98,7 @@ import org.koin.androidx.compose.koinViewModel
 fun UgcContent(
     modifier: Modifier = Modifier,
     navFocusRequester: FocusRequester,
+    refreshTrigger: Int = 0
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("UgcContent")
@@ -109,6 +110,12 @@ fun UgcContent(
     var focusOnContent by remember { mutableStateOf(false) }
     var isReady by remember { mutableStateOf(false) }
     var refreshKey by remember { mutableStateOf(0) }
+
+    LaunchedEffect(refreshTrigger) {
+        if (refreshTrigger > 0) {
+            refreshKey++
+        }
+    }
 
     LaunchedEffect(Unit) {
         kotlinx.coroutines.yield()
@@ -156,7 +163,9 @@ fun UgcContent(
                 .padding(innerPadding)
                 .onFocusChanged { focusOnContent = it.hasFocus }
         ) {
-            androidx.compose.runtime.key(refreshKey) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                dev.aaa1115910.bv.tv.screens.main.ugc.LocalUgcRefreshKey provides refreshKey
+            ) {
                 AnimatedContent(
                     targetState = selectedTab,
                     label = "ugc animated content",

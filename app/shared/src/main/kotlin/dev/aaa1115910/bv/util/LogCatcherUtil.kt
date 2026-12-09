@@ -131,14 +131,33 @@ object LogCatcherUtil {
         }
     }
 
+    @Volatile
+    private var lastErrorLogTime = 0L
+
     fun saveManualLogToDownloads(): Result<String> =
         saveLogToDownloads(prefix = MANUAL_LOG_PREFIX)
 
     fun saveToastErrorAsync(message: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastErrorLogTime < 5_000L) return
+        lastErrorLogTime = now
         thread(isDaemon = true) {
             saveLogToDownloads(
                 prefix = ERROR_LOG_PREFIX,
                 extraHeader = "ToastError: $message"
+            )
+        }
+    }
+
+    fun savePlayerErrorAsync(message: String) {
+        val now = System.currentTimeMillis()
+        if (now - lastErrorLogTime < 5_000L) return
+        lastErrorLogTime = now
+        thread(isDaemon = true) {
+            logLogcat(manual = false)
+            saveLogToDownloads(
+                prefix = ERROR_LOG_PREFIX,
+                extraHeader = "PlayerError: $message"
             )
         }
     }

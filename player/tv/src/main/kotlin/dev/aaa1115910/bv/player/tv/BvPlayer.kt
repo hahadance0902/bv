@@ -102,7 +102,8 @@ fun BvPlayer(
     onSubtitleBottomPadding: (Dp) -> Unit,
     onPlayModeChange: (PlayMode) -> Unit,
     onShowTopLeftInfoChange: (Boolean) -> Unit = {},
-    onShare: () -> Unit = {}
+    onShare: () -> Unit = {},
+    onPlayerError: (Exception) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("BvPlayer")
@@ -270,6 +271,7 @@ fun BvPlayer(
             logger.info { "onError: $error" }
             isError = true
             exception = error.cause as Exception?
+            onPlayerError(error)
         }
 
         override fun onReady() {

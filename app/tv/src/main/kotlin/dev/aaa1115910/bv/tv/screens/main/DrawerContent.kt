@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -46,6 +47,7 @@ import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.Icon
 import androidx.tv.material3.NavigationDrawer
 import androidx.tv.material3.NavigationDrawerItem
+import androidx.tv.material3.NavigationDrawerItemDefaults
 import androidx.tv.material3.NavigationDrawerScope
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
@@ -97,6 +99,7 @@ fun NavigationDrawerScope.DrawerContent(
 
     LaunchedEffect(focusDrawerTrigger) {
         if (focusDrawerTrigger > 0) {
+            delay(50L)
             runCatching {
                 itemFocusRequesters[highlightedItem]?.requestFocus()
                     ?: itemFocusRequesters[selectedItem]?.requestFocus()
@@ -124,6 +127,9 @@ fun NavigationDrawerScope.DrawerContent(
             return@LaunchedEffect
         }
         tabMoved = false
+        if (isNetworkItem) {
+            onTabMoving(true)
+        }
         delay(if (isNetworkItem) 350L else 150L)
         onHighlightedItemChanged(highlightedItem)
         onDrawerItemChanged(highlightedItem)
@@ -131,8 +137,16 @@ fun NavigationDrawerScope.DrawerContent(
         onTabMoving(false)
     }
 
+    val drawerItemColors = NavigationDrawerItemDefaults.colors(
+        selectedContainerColor = Color.White,
+        selectedContentColor = Color.Black,
+        focusedContainerColor = Color.White,
+        focusedContentColor = Color.Black
+    )
+
     Column(
         modifier = modifier
+            .widthIn(max = 160.dp)
             .fillMaxHeight()
             .padding(12.dp)
             .focusProperties {
@@ -155,63 +169,94 @@ fun NavigationDrawerScope.DrawerContent(
             },
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        if (showUser) {
-            NavigationDrawerItem(
-                modifier = Modifier
-                    .focusRequester(itemFocusRequesters[DrawerItem.User]!!)
-                    .onFocusChanged {
-                        if (it.hasFocus) {
-                            highlightedItem = DrawerItem.User
+        Column(
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            if (showUser) {
+                NavigationDrawerItem(
+                    modifier = Modifier
+                        .focusRequester(itemFocusRequesters[DrawerItem.User]!!)
+                        .onFocusChanged {
+                            if (it.hasFocus) {
+                                highlightedItem = DrawerItem.User
+                            }
+                        },
+                    onClick = {
+                        if (isLogin) {
+                            onShowUserPanel()
+                        } else {
+                            onLogin()
                         }
                     },
-                onClick = {
-                    if (isLogin) {
-                        onShowUserPanel()
-                    } else {
-                        onLogin()
-                    }
-                },
-                selected = selectedItem == DrawerItem.User,
-                leadingContent = {
-                    if (isLogin) {
-                        Surface(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape),
-                            colors = SurfaceDefaults.colors(
-                                containerColor = Color.Gray
-                            )
-                        ) {
-                            AsyncImage(
+                    selected = highlightedItem == DrawerItem.User,
+                    colors = drawerItemColors,
+                    leadingContent = {
+                        if (isLogin) {
+                            Surface(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape),
-                                model = avatar,
-                                contentDescription = null,
-                                contentScale = ContentScale.FillBounds
+                                colors = SurfaceDefaults.colors(
+                                    containerColor = Color.Gray
+                                )
+                            ) {
+                                AsyncImage(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape),
+                                    model = avatar,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.FillBounds
+                                )
+                            }
+                        } else {
+                            Icon(
+                                imageVector = DrawerItem.User.displayIcon,
+                                contentDescription = null
                             )
                         }
-                    } else {
+                    }
+                ) {
+                    Text(
+                        modifier = Modifier
+                            .basicMarquee(),
+                        text = if (isLogin) username
+                        else DrawerItem.User.displayName,
+                        maxLines = 1
+                    )
+                }
+            }
+            if (showSearch) {
+                NavigationDrawerItem(
+                    modifier = Modifier
+                        .focusRequester(itemFocusRequesters[DrawerItem.Search]!!)
+                        .onFocusChanged {
+                            if (it.hasFocus) {
+                                selectedItem = DrawerItem.Search
+                                highlightedItem = DrawerItem.Search
+                            }
+                        },
+                    onClick = {
+                        selectedItem = DrawerItem.Search
+                        highlightedItem = DrawerItem.Search
+                        onHighlightedItemChanged(DrawerItem.Search)
+                        onDrawerItemChanged(DrawerItem.Search)
+                        onSearchClick()
+                    },
+                    selected = highlightedItem == DrawerItem.Search,
+                    colors = drawerItemColors,
+                    leadingContent = {
                         Icon(
-                            imageVector = DrawerItem.User.displayIcon,
+                            imageVector = DrawerItem.Search.displayIcon,
                             contentDescription = null
                         )
                     }
+                ) {
+                    Text(text = DrawerItem.Search.displayName)
                 }
-            ) {
-                Text(
-                    modifier = Modifier
-                        .basicMarquee(),
-                    text = if (isLogin) username
-                    else DrawerItem.User.displayName,
-                    maxLines = 1
-                )
             }
-        } else {
-            androidx.compose.foundation.layout.Spacer(modifier = Modifier)
         }
         val visibleItems = listOfNotNull(
-            DrawerItem.Search.takeIf { showSearch },
             DrawerItem.Home.takeIf { showHome },
             DrawerItem.Popular.takeIf { showPopular },
             DrawerItem.Dynamics.takeIf { showDynamics },
@@ -245,13 +290,10 @@ fun NavigationDrawerScope.DrawerContent(
                         highlightedItem = item
                         onHighlightedItemChanged(item)
                         onDrawerItemChanged(item)
-                        if (item == DrawerItem.Search) {
-                            onSearchClick()
-                        } else {
-                            onDrawerItemRefresh(item)
-                        }
+                        onDrawerItemRefresh(item)
                     },
-                    selected = selectedItem == item,
+                    selected = highlightedItem == item,
+                    colors = drawerItemColors,
                     leadingContent = {
                         Icon(
                             imageVector = item.displayIcon,
@@ -273,6 +315,7 @@ fun NavigationDrawerScope.DrawerContent(
                 },
             onClick = onOpenSettings,
             selected = highlightedItem == DrawerItem.Settings,
+            colors = drawerItemColors,
             leadingContent = {
                 Icon(
                     imageVector = DrawerItem.Settings.displayIcon,

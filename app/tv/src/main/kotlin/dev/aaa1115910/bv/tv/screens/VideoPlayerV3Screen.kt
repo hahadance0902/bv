@@ -114,6 +114,14 @@ fun VideoPlayerV3Screen(
             onClearBackToHistoryData = { playerViewModel.lastPlayed = 0 },
             onLoadNextVideo = playerViewModel::playNextVideo,
             onExit = { (context as Activity).finish() },
+            onPlayerError = { error ->
+                val errorText = "${error.message}\n${error.cause?.message}\n${error.stackTraceToString()}"
+                if (Prefs.autoSaveCrashLog && (errorText.contains("403") || errorText.contains("567"))) {
+                    dev.aaa1115910.bv.util.LogCatcherUtil.savePlayerErrorAsync(
+                        error.cause?.message ?: error.message ?: "HTTP 403/567"
+                    )
+                }
+            },
             onLoadNewVideo = { videoListItem ->
                 when (videoListItem) {
                     is VideoListItemData -> {

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,6 +48,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+val LocalUgcRefreshKey = compositionLocalOf { 0 }
+
 @Composable
 fun UgcRegionScaffold(
     modifier: Modifier = Modifier,
@@ -55,9 +58,16 @@ fun UgcRegionScaffold(
     childRegionButtons: (@Composable () -> Unit)? = null
 ) {
     val context = LocalContext.current
+    val refreshKey = LocalUgcRefreshKey.current
     var currentFocusedIndex by remember { mutableIntStateOf(0) }
     val shouldLoadMore by remember {
         derivedStateOf { currentFocusedIndex + 24 > ugcViewModel.ugcItems.size }
+    }
+
+    LaunchedEffect(refreshKey) {
+        if (refreshKey > 0) {
+            ugcViewModel.reloadAll()
+        }
     }
 
     LaunchedEffect(shouldLoadMore) {

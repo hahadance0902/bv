@@ -449,6 +449,16 @@ object Prefs {
         }
     val showSearchHotwordsFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefShowSearchHotwordsRequest)
+
+    var keepDrawerExpanded: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefKeepDrawerExpandedRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefKeepDrawerExpandedKey, value)
+        }
+    val keepDrawerExpandedFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefKeepDrawerExpandedRequest)
 }
 
 object PrefKeys {
@@ -510,6 +520,7 @@ object PrefKeys {
     val prefAutoSaveCrashLogKey = booleanPreferencesKey("auto_save_crash_log")
     val prefAutoShowImeOnSearchKey = booleanPreferencesKey("auto_show_ime_on_search")
     val prefShowSearchHotwordsKey = booleanPreferencesKey("show_search_hotwords")
+    val prefKeepDrawerExpandedKey = booleanPreferencesKey("tv_keep_drawer_expanded")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -580,7 +591,8 @@ object PrefKeys {
     val prefShowDrawerPopularRequest = PreferenceRequest(prefShowDrawerPopularKey, false)
     val prefShowDrawerDynamicsRequest = PreferenceRequest(prefShowDrawerDynamicsKey, false)
     val prefHttpRetryCountRequest = PreferenceRequest(prefHttpRetryCountKey, 2)
-    val prefAutoSaveCrashLogRequest = PreferenceRequest(prefAutoSaveCrashLogKey, false)
+    val prefAutoSaveCrashLogRequest = PreferenceRequest(prefAutoSaveCrashLogKey, true)
     val prefAutoShowImeOnSearchRequest = PreferenceRequest(prefAutoShowImeOnSearchKey, true)
     val prefShowSearchHotwordsRequest = PreferenceRequest(prefShowSearchHotwordsKey, false)
+    val prefKeepDrawerExpandedRequest = PreferenceRequest(prefKeepDrawerExpandedKey, true)
 }

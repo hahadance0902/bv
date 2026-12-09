@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -34,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.tv.material3.DrawerValue
 import androidx.tv.material3.NavigationDrawer
+import androidx.tv.material3.NavigationDrawerScope
+import androidx.tv.material3.PermanentNavigationDrawer
 import androidx.tv.material3.rememberDrawerState
 import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.tv.component.LoadingTip
@@ -92,10 +95,12 @@ fun MainScreen(
     val playlistFocusRequester = remember { FocusRequester() }
     val drawerFocusRequester = remember { FocusRequester() }
     var isDrawerFocused by remember { mutableStateOf(false) }
+    var isTabMoving by remember { mutableStateOf(false) }
     var focusDrawerTrigger by remember { mutableIntStateOf(0) }
     var searchInputFocusTrigger by remember { mutableIntStateOf(0) }
     var visitedScreens by remember { mutableStateOf(emptySet<DrawerItem>()) }
     var refreshCounters by remember { mutableStateOf(emptyMap<DrawerItem, Int>()) }
+    val keepDrawerExpanded by Prefs.keepDrawerExpandedFlow.collectAsState(Prefs.keepDrawerExpanded)
 
     val handleBack = {
         val shouldFocusDrawer = (highlightedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
@@ -138,55 +143,59 @@ fun MainScreen(
         handleBack()
     }
 
-    NavigationDrawer(
-        modifier = modifier,
-        drawerContent = {
-            DrawerContent(
-                isLogin = userViewModel.isLogin,
-                avatar = userViewModel.face,
-                username = userViewModel.username,
-                //avatar = "https://i2.hdslb.com/bfs/face/ef0457addb24141e15dfac6fbf45293ccf1e32ab.jpg",
-                //username = "碧诗",
-                drawerFocusRequester = drawerFocusRequester,
-                focusDrawerTrigger = focusDrawerTrigger,
-                onDrawerFocusChanged = { isDrawerFocused = it },
-                onHighlightedItemChanged = { highlightedDrawerItem = it },
-                onTabMoving = { },
-                onDrawerItemChanged = { item ->
-                    selectedDrawerItem = item
-                    if (item != DrawerItem.User && item != DrawerItem.Settings && item !in visitedScreens) {
-                        visitedScreens = visitedScreens + item
-                    }
-                },
-                onDrawerItemRefresh = { item ->
-                    if (item in listOf(
-                            DrawerItem.Home,
-                            DrawerItem.Popular,
-                            DrawerItem.Dynamics,
-                            DrawerItem.UGC,
-                            DrawerItem.PGC
-                        )
-                    ) {
+    val drawerContentLambda: @Composable NavigationDrawerScope.() -> Unit = {
+        DrawerContent(
+            isLogin = userViewModel.isLogin,
+            avatar = userViewModel.face,
+            username = userViewModel.username,
+            drawerFocusRequester = drawerFocusRequester,
+            focusDrawerTrigger = focusDrawerTrigger,
+            onDrawerFocusChanged = { isDrawerFocused = it },
+            onHighlightedItemChanged = { highlightedDrawerItem = it },
+            onTabMoving = { isTabMoving = it },
+            onDrawerItemChanged = { item ->
+                selectedDrawerItem = item
+                if (item != DrawerItem.User && item != DrawerItem.Settings && item !in visitedScreens) {
+                    visitedScreens = visitedScreens + item
+                }
+            },
+            onDrawerItemRefresh = { item ->
+                when (item) {
+                    DrawerItem.Home -> {
+                        recommendViewModel.clearData()
                         refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
                     }
-                },
-                onSearchClick = {
-                    searchInputFocusTrigger++
-                },
-                onOpenSettings = {
-                    context.startActivity(Intent(context, SettingsActivity::class.java))
-                },
-                onShowUserPanel = {
-                    showUserPanel = true
-                },
-                onFocusToContent = onFocusToContent,
-                onLogin = {
-                    context.startActivity(Intent(context, LoginActivity::class.java))
+                    DrawerItem.Popular -> {
+                        popularViewModel.clearData()
+                        refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
+                    }
+                    DrawerItem.Dynamics -> {
+                        dynamicViewModel.clearVideoData()
+                        refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
+                    }
+                    DrawerItem.UGC, DrawerItem.PGC -> {
+                        refreshCounters = refreshCounters + (item to ((refreshCounters[item] ?: 0) + 1))
+                    }
+                    else -> {}
                 }
-            )
-        },
-        drawerState = drawerState
-    ) {
+            },
+            onSearchClick = {
+                searchInputFocusTrigger++
+            },
+            onOpenSettings = {
+                context.startActivity(Intent(context, SettingsActivity::class.java))
+            },
+            onShowUserPanel = {
+                showUserPanel = true
+            },
+            onFocusToContent = onFocusToContent,
+            onLogin = {
+                context.startActivity(Intent(context, LoginActivity::class.java))
+            }
+        )
+    }
+
+    val mainBodyLambda: @Composable () -> Unit = {
         Box(
             modifier = Modifier.fillMaxSize()
         ) {
@@ -195,8 +204,9 @@ fun MainScreen(
             val activeScreen = if (isNoContentDrawerItem) null else selectedDrawerItem
 
             visitedScreens.forEach { screen ->
-                val isActive = screen == activeScreen
-                androidx.compose.runtime.key(screen, refreshCounters[screen] ?: 0) {
+                val isActive = screen == activeScreen && !isTabMoving
+                val keyCounter = if (screen == DrawerItem.UGC || screen == DrawerItem.PGC) 0 else (refreshCounters[screen] ?: 0)
+                androidx.compose.runtime.key(screen, keyCounter) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -213,8 +223,14 @@ fun MainScreen(
                                 defaultFocusRequester = playlistFocusRequester,
                                 isActive = isActive
                             )
-                            DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
-                            DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
+                            DrawerItem.UGC -> UgcContent(
+                                navFocusRequester = ugcFocusRequester,
+                                refreshTrigger = refreshCounters[DrawerItem.UGC] ?: 0
+                            )
+                            DrawerItem.PGC -> PgcContent(
+                                navFocusRequester = pgcFocusRequester,
+                                refreshTrigger = refreshCounters[DrawerItem.PGC] ?: 0
+                            )
                             DrawerItem.Search -> SearchInputScreen(
                                 defaultFocusRequester = searchFocusRequester,
                                 focusInputTrigger = searchInputFocusTrigger
@@ -222,6 +238,17 @@ fun MainScreen(
                             else -> {}
                         }
                     }
+                }
+            }
+
+            if (isTabMoving && !isNoContentDrawerItem) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .zIndex(2f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    LoadingTip()
                 }
             }
 
@@ -273,5 +300,20 @@ fun MainScreen(
                 }
             }
         }
+    }
+
+    if (keepDrawerExpanded) {
+        PermanentNavigationDrawer(
+            modifier = modifier,
+            drawerContent = drawerContentLambda,
+            content = mainBodyLambda
+        )
+    } else {
+        NavigationDrawer(
+            modifier = modifier,
+            drawerContent = drawerContentLambda,
+            drawerState = drawerState,
+            content = mainBodyLambda
+        )
     }
 }

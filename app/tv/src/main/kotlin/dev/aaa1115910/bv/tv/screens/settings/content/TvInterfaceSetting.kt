@@ -42,6 +42,7 @@ fun TvInterfaceSetting(
     val context = LocalContext.current
     val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
     val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
+    val keepDrawerExpanded by Prefs.keepDrawerExpandedFlow.collectAsState(Prefs.keepDrawerExpanded)
     val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
     val showSearchHotwords by Prefs.showSearchHotwordsFlow.collectAsState(Prefs.showSearchHotwords)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
@@ -75,6 +76,14 @@ fun TvInterfaceSetting(
                         title = "左側工具列顯示項目",
                         supportText = "勾選左側工具列要顯示或隱藏的項目（含點擊登入）",
                         onClick = { showDrawerVisibilityDialog = true }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "左側工具列維持展開",
+                        supportText = "開啟後，左側工具列將固定維持展開，焦點在工具列與內容間切換時不播放展開縮小動畫",
+                        checked = keepDrawerExpanded,
+                        onCheckedChange = { Prefs.keepDrawerExpanded = it }
                     )
                 }
                 item {

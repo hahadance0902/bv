@@ -17,6 +17,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -37,6 +39,7 @@ import org.koin.androidx.compose.koinViewModel
 fun DynamicsScreen(
     modifier: Modifier = Modifier,
     lazyListState: LazyListState,
+    navFocusRequester: FocusRequester = remember { FocusRequester() },
     dynamicViewModel: DynamicViewModel = koinViewModel()
 ) {
     val context = LocalContext.current
@@ -79,6 +82,7 @@ fun DynamicsScreen(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 itemContent = { index, item ->
                     SmallVideoCard(
+                        modifier = if (index == 0) Modifier.focusRequester(navFocusRequester) else Modifier,
                         data = VideoCardData(
                             avid = item.aid,
                             title = item.title,
