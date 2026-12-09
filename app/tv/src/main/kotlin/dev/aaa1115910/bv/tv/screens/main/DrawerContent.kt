@@ -13,10 +13,12 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Subscriptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -61,6 +63,7 @@ fun NavigationDrawerScope.DrawerContent(
     username: String = "",
     drawerFocusRequester: FocusRequester = remember { FocusRequester() },
     onDrawerFocusChanged: (Boolean) -> Unit = {},
+    onTabMoving: (Boolean) -> Unit = {},
     onDrawerItemChanged: (DrawerItem) -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onShowUserPanel: () -> Unit = {},
@@ -73,6 +76,8 @@ fun NavigationDrawerScope.DrawerContent(
 
     val showUser by Prefs.showDrawerUserFlow.collectAsState(initial = Prefs.showDrawerUser)
     val showHome by Prefs.showDrawerHomeFlow.collectAsState(initial = Prefs.showDrawerHome)
+    val showPopular by Prefs.showDrawerPopularFlow.collectAsState(initial = Prefs.showDrawerPopular)
+    val showDynamics by Prefs.showDrawerDynamicsFlow.collectAsState(initial = Prefs.showDrawerDynamics)
     val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(initial = Prefs.showDrawerWatchHistory)
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(initial = Prefs.showDrawerPlaylist)
     val showSearch by Prefs.showDrawerSearchFlow.collectAsState(initial = Prefs.showDrawerSearch)
@@ -81,11 +86,13 @@ fun NavigationDrawerScope.DrawerContent(
 
     LaunchedEffect(selectedItem) {
         tabMoved = false
+        onTabMoving(true)
         delay(200)
         onDrawerItemChanged(selectedItem)
         // 别急着向右移动焦点，动画还没结束
         delay(200)
         tabMoved = true
+        onTabMoving(false)
     }
 
     Column(
@@ -157,6 +164,8 @@ fun NavigationDrawerScope.DrawerContent(
         val visibleItems = listOfNotNull(
             DrawerItem.Search.takeIf { showSearch },
             DrawerItem.Home.takeIf { showHome },
+            DrawerItem.Popular.takeIf { showPopular },
+            DrawerItem.Dynamics.takeIf { showDynamics },
             DrawerItem.WatchHistory.takeIf { showWatchHistory },
             DrawerItem.Playlist.takeIf { showPlaylist },
             DrawerItem.UGC.takeIf { showUgc },
@@ -212,6 +221,8 @@ enum class DrawerItem(
     User(displayName = "點擊登入", displayIcon = Icons.Default.AccountCircle),
     Search(displayName = "搜尋", displayIcon = Icons.Default.Search),
     Home(displayName = "首頁", displayIcon = Icons.Default.Home),
+    Popular(displayName = "熱門", displayIcon = Icons.Default.LocalFireDepartment),
+    Dynamics(displayName = "動態", displayIcon = Icons.Default.Subscriptions),
     WatchHistory(displayName = "觀看記錄", displayIcon = Icons.Default.History),
     Playlist(displayName = "播放清單", displayIcon = Icons.AutoMirrored.Rounded.PlaylistPlay),
     UGC(displayName = "UGC", displayIcon = Icons.Default.OndemandVideo),

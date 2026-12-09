@@ -101,6 +101,8 @@ private fun DrawerVisibilityDialog(
     val showUser by Prefs.showDrawerUserFlow.collectAsState(Prefs.showDrawerUser)
     val showSearch by Prefs.showDrawerSearchFlow.collectAsState(Prefs.showDrawerSearch)
     val showHome by Prefs.showDrawerHomeFlow.collectAsState(Prefs.showDrawerHome)
+    val showPopular by Prefs.showDrawerPopularFlow.collectAsState(Prefs.showDrawerPopular)
+    val showDynamics by Prefs.showDrawerDynamicsFlow.collectAsState(Prefs.showDrawerDynamics)
     val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(Prefs.showDrawerWatchHistory)
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(Prefs.showDrawerPlaylist)
     val showUgc by Prefs.showDrawerUgcFlow.collectAsState(Prefs.showDrawerUgc)
@@ -115,6 +117,8 @@ private fun DrawerVisibilityDialog(
         Triple("點擊登入", showUser) { v: Boolean -> Prefs.showDrawerUser = v },
         Triple("搜尋", showSearch) { v: Boolean -> Prefs.showDrawerSearch = v },
         Triple("首頁", showHome) { v: Boolean -> Prefs.showDrawerHome = v },
+        Triple("熱門", showPopular) { v: Boolean -> Prefs.showDrawerPopular = v },
+        Triple("動態", showDynamics) { v: Boolean -> Prefs.showDrawerDynamics = v },
         Triple("觀看記錄", showWatchHistory) { v: Boolean -> Prefs.showDrawerWatchHistory = v },
         Triple("播放清單", showPlaylist) { v: Boolean -> Prefs.showDrawerPlaylist = v },
         Triple("UGC", showUgc) { v: Boolean -> Prefs.showDrawerUgc = v },

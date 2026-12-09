@@ -5,8 +5,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,8 +29,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Button
+import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.RadioButton
 import androidx.tv.material3.Text
 import dev.aaa1115910.biliapi.http.BiliHttpProxyApi
 import dev.aaa1115910.biliapi.repositories.ChannelRepository
@@ -52,8 +57,10 @@ fun NetworkSetting(
     var proxyHttpServer by remember { mutableStateOf(Prefs.proxyHttpServer) }
     var proxyGRPCServer by remember { mutableStateOf(Prefs.proxyGRPCServer) }
     var preferOfficialCdn by remember { mutableStateOf(Prefs.preferOfficialCdn) }
+    var httpRetryCount by remember { mutableIntStateOf(Prefs.httpRetryCount) }
     var showProxyHttpServerEditDialog by remember { mutableStateOf(false) }
     var showProxyGRPCServerEditDialog by remember { mutableStateOf(false) }
+    var showRetryCountDialog by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
@@ -121,6 +128,14 @@ fun NetworkSetting(
 
                 item {
                     SettingListItem(
+                        title = "網路重試次數",
+                        supportText = "目前：${httpRetryCount} 次（播放發生 HTTP 403/567 時的重試次數）",
+                        onClick = { showRetryCountDialog = true }
+                    )
+                }
+
+                item {
+                    SettingListItem(
                         title = stringResource(R.string.settings_network_test_title),
                         supportText = stringResource(R.string.settings_network_test_text),
                         onClick = {
@@ -130,6 +145,49 @@ fun NetworkSetting(
                 }
             }
         }
+    }
+
+    if (showRetryCountDialog) {
+        val retryOptions = listOf(0, 1, 2, 3, 5, 8, 10)
+        TvAlertDialog(
+            onDismissRequest = { showRetryCountDialog = false },
+            title = { Text(text = "網路重試次數") },
+            text = {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    items(retryOptions.size) { index ->
+                        val count = retryOptions[index]
+                        ListItem(
+                            selected = httpRetryCount == count,
+                            onClick = {
+                                httpRetryCount = count
+                                Prefs.httpRetryCount = count
+                                showRetryCountDialog = false
+                            },
+                            headlineContent = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text(text = if (count == 0) "0 次（不重試）" else "$count 次")
+                                    RadioButton(
+                                        selected = httpRetryCount == count,
+                                        onClick = null
+                                    )
+                                }
+                            }
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                OutlinedButton(onClick = { showRetryCountDialog = false }) {
+                    Text(text = "關閉")
+                }
+            }
+        )
     }
 
     ProxyServerEditDialog(

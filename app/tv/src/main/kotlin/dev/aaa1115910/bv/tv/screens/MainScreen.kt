@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,8 +43,10 @@ import dev.aaa1115910.bv.tv.activities.user.ToViewActivity
 import dev.aaa1115910.bv.tv.activities.user.UserInfoActivity
 import dev.aaa1115910.bv.tv.screens.main.DrawerContent
 import dev.aaa1115910.bv.tv.screens.main.DrawerItem
+import dev.aaa1115910.bv.tv.screens.main.DynamicsContent
 import dev.aaa1115910.bv.tv.screens.main.HomeContent
 import dev.aaa1115910.bv.tv.screens.main.PlaylistScreen
+import dev.aaa1115910.bv.tv.screens.main.PopularContent
 import dev.aaa1115910.bv.tv.screens.main.WatchHistoryScreen
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.tv.screens.main.PgcContent
@@ -75,6 +78,8 @@ fun MainScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     val mainFocusRequester = remember { FocusRequester() }
+    val popularFocusRequester = remember { FocusRequester() }
+    val dynamicsFocusRequester = remember { FocusRequester() }
     val ugcFocusRequester = remember { FocusRequester() }
     val pgcFocusRequester = remember { FocusRequester() }
     val searchFocusRequester = remember { FocusRequester() }
@@ -82,6 +87,7 @@ fun MainScreen(
     val playlistFocusRequester = remember { FocusRequester() }
     val drawerFocusRequester = remember { FocusRequester() }
     var isDrawerFocused by remember { mutableStateOf(false) }
+    var isTabMoving by remember { mutableStateOf(false) }
 
     val handleBack = {
         val shouldFocusDrawer = (selectedDrawerItem == DrawerItem.Search && !isDrawerFocused) ||
@@ -104,6 +110,8 @@ fun MainScreen(
         runCatching {
             when (selectedDrawerItem) {
                 DrawerItem.Home -> mainFocusRequester.requestFocus()
+                DrawerItem.Popular -> popularFocusRequester.requestFocus()
+                DrawerItem.Dynamics -> dynamicsFocusRequester.requestFocus()
                 DrawerItem.WatchHistory -> watchHistoryFocusRequester.requestFocus()
                 DrawerItem.Playlist -> playlistFocusRequester.requestFocus()
                 DrawerItem.UGC -> ugcFocusRequester.requestFocus()
@@ -116,7 +124,7 @@ fun MainScreen(
 
     LaunchedEffect(Unit) {
         runCatching {
-            mainFocusRequester.requestFocus()
+            drawerFocusRequester.requestFocus()
         }.onFailure {
             logger.fException(it) { "request default focus requester failed" }
         }
@@ -137,6 +145,7 @@ fun MainScreen(
                 //username = "碧诗",
                 drawerFocusRequester = drawerFocusRequester,
                 onDrawerFocusChanged = { isDrawerFocused = it },
+                onTabMoving = { isTabMoving = it },
                 onDrawerItemChanged = { selectedDrawerItem = it },
                 onOpenSettings = {
                     context.startActivity(Intent(context, SettingsActivity::class.java))
@@ -153,7 +162,7 @@ fun MainScreen(
         drawerState = drawerState
     ) {
         Box(
-            modifier = Modifier
+            modifier = Modifier.fillMaxSize()
         ) {
             AnimatedContent(
                 targetState = selectedDrawerItem,
@@ -171,12 +180,30 @@ fun MainScreen(
             ) { screen ->
                 when (screen) {
                     DrawerItem.Home -> HomeContent(navFocusRequester = mainFocusRequester)
+                    DrawerItem.Popular -> PopularContent(navFocusRequester = popularFocusRequester)
+                    DrawerItem.Dynamics -> DynamicsContent(navFocusRequester = dynamicsFocusRequester)
                     DrawerItem.WatchHistory -> WatchHistoryScreen(defaultFocusRequester = watchHistoryFocusRequester)
                     DrawerItem.Playlist -> PlaylistScreen(defaultFocusRequester = playlistFocusRequester)
                     DrawerItem.UGC -> UgcContent(navFocusRequester = ugcFocusRequester)
                     DrawerItem.PGC -> PgcContent(navFocusRequester = pgcFocusRequester)
                     DrawerItem.Search -> SearchInputScreen(defaultFocusRequester = searchFocusRequester)
                     else -> {}
+                }
+            }
+
+            if (isTabMoving && selectedDrawerItem in listOf(
+                    DrawerItem.Home,
+                    DrawerItem.Popular,
+                    DrawerItem.Dynamics,
+                    DrawerItem.UGC,
+                    DrawerItem.PGC
+                )
+            ) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
 

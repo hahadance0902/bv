@@ -389,6 +389,36 @@ object Prefs {
         }
     val doubleBackExitOnDrawerFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefDoubleBackExitOnDrawerRequest)
+
+    var showDrawerPopular: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPopularRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowDrawerPopularKey, value)
+        }
+    val showDrawerPopularFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerPopularRequest)
+
+    var showDrawerDynamics: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShowDrawerDynamicsRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShowDrawerDynamicsKey, value)
+        }
+    val showDrawerDynamicsFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerDynamicsRequest)
+
+    var httpRetryCount: Int
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefHttpRetryCountRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefHttpRetryCountKey, value)
+        }
+    val httpRetryCountFlow: Flow<Int>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefHttpRetryCountRequest)
 }
 
 object PrefKeys {
@@ -444,6 +474,9 @@ object PrefKeys {
     val prefShowDrawerUgcKey = booleanPreferencesKey("tv_show_drawer_ugc")
     val prefShowDrawerPgcKey = booleanPreferencesKey("tv_show_drawer_pgc")
     val prefDoubleBackExitOnDrawerKey = booleanPreferencesKey("tv_double_back_exit_on_drawer")
+    val prefShowDrawerPopularKey = booleanPreferencesKey("tv_show_drawer_popular")
+    val prefShowDrawerDynamicsKey = booleanPreferencesKey("tv_show_drawer_dynamics")
+    val prefHttpRetryCountKey = intPreferencesKey("http_retry_count")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -509,6 +542,9 @@ object PrefKeys {
     val prefShowDrawerPlaylistRequest = PreferenceRequest(prefShowDrawerPlaylistKey, true)
     val prefShowDrawerSearchRequest = PreferenceRequest(prefShowDrawerSearchKey, true)
     val prefShowDrawerUgcRequest = PreferenceRequest(prefShowDrawerUgcKey, true)
-    val prefShowDrawerPgcRequest = PreferenceRequest(prefShowDrawerPgcKey, true)
+    val prefShowDrawerPgcRequest = PreferenceRequest(prefShowDrawerPgcKey, false)
     val prefDoubleBackExitOnDrawerRequest = PreferenceRequest(prefDoubleBackExitOnDrawerKey, true)
+    val prefShowDrawerPopularRequest = PreferenceRequest(prefShowDrawerPopularKey, false)
+    val prefShowDrawerDynamicsRequest = PreferenceRequest(prefShowDrawerDynamicsKey, false)
+    val prefHttpRetryCountRequest = PreferenceRequest(prefHttpRetryCountKey, 2)
 }

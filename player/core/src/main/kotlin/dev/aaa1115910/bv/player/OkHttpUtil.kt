@@ -9,6 +9,9 @@ import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
 object OkHttpUtil {
+    @Volatile
+    var httpRetryCount: Int = 2
+
     fun generateCustomSslOkHttpClient(context: Context): OkHttpClient {
         val certificateFactory = CertificateFactory.getInstance("X.509")
         val customCaMap = mapOf(
@@ -95,9 +98,10 @@ object OkHttpUtil {
                             header("Range", "bytes=0-")
                         }.build()
                     )
-                    for ((idx, retryReq) in attempts.withIndex()) {
+                    val maxAttempts = httpRetryCount.coerceAtLeast(0)
+                    for (idx in 0 until maxAttempts) {
+                        val retryReq = attempts[idx % attempts.size]
                         response.close()
-                        runCatching { Thread.sleep(150L * (idx + 1)) }
                         response = chain.proceed(retryReq)
                         if (response.code != 403) break
                     }

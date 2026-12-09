@@ -93,6 +93,7 @@ class VideoPlayerV3Activity : ComponentActivity() {
 
     private fun initVideoPlayer() {
         dev.aaa1115910.bv.tv.activities.video.VideoPlayerV3Activity.Companion.logger.info { "Init video player: ${Prefs.playerType.name}" }
+        dev.aaa1115910.bv.player.OkHttpUtil.httpRetryCount = Prefs.httpRetryCount
         val useWebHeaders = Prefs.apiType == ApiType.Web || Prefs.accessToken.isEmpty()
         val options = VideoPlayerOptions(
             userAgent = if (useWebHeaders) {
