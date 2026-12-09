@@ -125,8 +125,6 @@ fun LogsScreen(
         updateLogs()
     }
 
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-
     LogsScreenContent(
         modifier = modifier,
         qrContent = qrContent,
