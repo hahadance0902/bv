@@ -25,25 +25,39 @@ object IntentUrlUtil {
     private val epRegex = Regex("""/ep(\d+)""", RegexOption.IGNORE_CASE)
     private val ssRegex = Regex("""/ss(\d+)""", RegexOption.IGNORE_CASE)
 
+    private fun isLaunchOnlyUrl(url: String): Boolean {
+        val normalized = url.trim().trimEnd('/').lowercase()
+        return normalized == "bilibili:" ||
+            normalized == "bilibili://home" ||
+            normalized == "bilibili://main" ||
+            normalized == "bilibili://open"
+    }
+
     fun extractUrlFromIntent(intent: Intent?): String? {
         if (intent == null) return null
         val dataStr = intent.dataString?.trim()
-        if (!dataStr.isNullOrEmpty() && (dataStr.startsWith("http") || dataStr.startsWith("bilibili://"))) {
-            return dataStr
-        }
-        val extraUrl = intent.getStringExtra("url")?.trim()
-        if (!extraUrl.isNullOrEmpty()) {
-            return urlRegex.find(extraUrl)?.value ?: extraUrl
-        }
-        val extraText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
-        if (!extraText.isNullOrEmpty()) {
-            return urlRegex.find(extraText)?.value
-        }
-        val clipText = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
-        if (!clipText.isNullOrEmpty()) {
-            return urlRegex.find(clipText)?.value
-        }
-        return null
+        val candidate = when {
+            !dataStr.isNullOrEmpty() && (dataStr.startsWith("http") || dataStr.startsWith("bilibili://")) -> dataStr
+            else -> {
+                val extraUrl = intent.getStringExtra("url")?.trim()
+                if (!extraUrl.isNullOrEmpty()) {
+                    urlRegex.find(extraUrl)?.value ?: extraUrl
+                } else {
+                    val extraText = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim()
+                    if (!extraText.isNullOrEmpty()) {
+                        urlRegex.find(extraText)?.value
+                    } else {
+                        val clipText = intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()?.trim()
+                        if (!clipText.isNullOrEmpty()) {
+                            urlRegex.find(clipText)?.value
+                        } else {
+                            null
+                        }
+                    }
+                }
+            }
+        } ?: return null
+        return candidate.takeUnless { isLaunchOnlyUrl(it) }
     }
 
     private fun resolveRedirectIfShortUrl(rawUrl: String): String {
