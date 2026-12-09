@@ -39,6 +39,7 @@ import dev.aaa1115910.bv.util.ifElse
 fun OthersMenuList(
     modifier: Modifier = Modifier,
     onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
     onFocusStateChange: (MenuFocusState) -> Unit
 ) {
     val context = LocalContext.current
@@ -63,6 +64,17 @@ fun OthersMenuList(
                     selected = PlayMode.entries
                         .indexOfFirst { it.ordinal == videoPlayerConfigData.currentPlayMode.ordinal },
                     onSelectedChanged = { onPlayModeChange(PlayMode.entries[it]) },
+                    onFocusBackToParent = {
+                        onFocusStateChange(MenuFocusState.Menu)
+                        parentMenuFocusRequester.requestFocus()
+                    }
+                )
+
+                VideoPlayerOthersMenuItem.VideoInfo -> RadioMenuList(
+                    modifier = menuItemsModifier,
+                    items = listOf("顯示", "隱藏"),
+                    selected = if (videoPlayerConfigData.showTopLeftInfo) 0 else 1,
+                    onSelectedChanged = { onShowTopLeftInfoChange(it == 0) },
                     onFocusBackToParent = {
                         onFocusStateChange(MenuFocusState.Menu)
                         parentMenuFocusRequester.requestFocus()

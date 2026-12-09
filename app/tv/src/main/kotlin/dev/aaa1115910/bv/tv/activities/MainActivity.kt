@@ -54,9 +54,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        var keepSplashScreen = true
         installSplashScreen().apply {
-            setKeepOnScreenCondition { keepSplashScreen }
+            setKeepOnScreenCondition { false }
         }
         super.onCreate(savedInstanceState)
         pendingIntentUrl = IntentUrlUtil.extractUrlFromIntent(intent)
@@ -82,7 +81,6 @@ class MainActivity : ComponentActivity() {
                 scope.launch(Dispatchers.Default) {
                     isMainlandChina = NetworkUtil.isMainlandChina()
                     isCheckingNetwork = false
-                    keepSplashScreen = false
                 }
             }
 

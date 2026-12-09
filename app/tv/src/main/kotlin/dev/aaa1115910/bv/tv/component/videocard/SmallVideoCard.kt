@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +54,7 @@ import dev.aaa1115910.bv.R
 import dev.aaa1115910.bv.tv.component.UpIcon
 import dev.aaa1115910.bv.tv.component.VideoPlaylistMenuHost
 import dev.aaa1115910.bv.entity.carddata.VideoCardData
+import dev.aaa1115910.bv.repository.LocalLibraryRepository
 import dev.aaa1115910.bv.repository.toPlaylistVideoItem
 import dev.aaa1115910.bv.ui.theme.BVTheme
 import dev.aaa1115910.bv.util.ImageSize
@@ -122,6 +124,8 @@ fun SmallVideoCardContent(
         animationSpec = spring(),
         label = "info offset y"
     )
+    val progressMap by LocalLibraryRepository.progressMapFlow.collectAsState()
+    val progress = progressMap[data.avid]
 
     Column(
         modifier = modifier
@@ -146,7 +150,8 @@ fun SmallVideoCardContent(
                 cover = data.cover,
                 play = data.playString,
                 danmaku = data.danmakuString,
-                time = data.timeString
+                time = data.timeString,
+                progress = progress
             )
         }
 
@@ -248,7 +253,8 @@ fun CardCover(
     cover: String,
     play: String,
     danmaku: String,
-    time: String
+    time: String,
+    progress: Float? = null
 ) {
     var width by remember { mutableStateOf(200.dp) }
     val showInfo by remember { derivedStateOf { width > 160.dp } }
@@ -296,6 +302,22 @@ fun CardCover(
                 danmaku = danmaku,
                 time = time
             )
+        }
+        if (progress != null && progress > 0f) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .background(Color.Black.copy(alpha = 0.45f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .height(3.dp)
+                        .background(Color.Red)
+                )
+            }
         }
     }
 }

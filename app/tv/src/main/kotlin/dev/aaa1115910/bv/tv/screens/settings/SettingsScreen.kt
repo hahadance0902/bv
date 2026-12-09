@@ -43,6 +43,7 @@ import dev.aaa1115910.bv.tv.screens.settings.content.AboutSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.ApiSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.AudioSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.InfoSetting
+import dev.aaa1115910.bv.tv.screens.settings.content.TvInterfaceSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.NetworkSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.OtherSetting
 import dev.aaa1115910.bv.tv.screens.settings.content.PlayerTypeSetting
@@ -166,6 +167,7 @@ enum class SettingsMenuNavItem(private val strRes: Int) {
     Audio(R.string.settings_item_audio),
     PlayerType(R.string.settings_item_player_type),
     UI(R.string.settings_item_ui),
+    TvInterface(0),
     Api(R.string.settings_item_api),
     Other(R.string.settings_item_other),
     Storage(R.string.settings_item_storage),
@@ -173,7 +175,10 @@ enum class SettingsMenuNavItem(private val strRes: Int) {
     Info(R.string.settings_item_info),
     About(R.string.settings_item_about);
 
-    fun getDisplayName(context: Context) = context.getString(strRes)
+    fun getDisplayName(context: Context) = when (this) {
+        TvInterface -> "電視介面設定"
+        else -> context.getString(strRes)
+    }
 }
 
 @Composable
@@ -202,6 +207,7 @@ fun SettingContent(
                 SettingsMenuNavItem.Network -> NetworkSetting()
                 SettingsMenuNavItem.PlayerType -> PlayerTypeSetting()
                 SettingsMenuNavItem.UI -> UISetting()
+                SettingsMenuNavItem.TvInterface -> TvInterfaceSetting()
                 SettingsMenuNavItem.Storage -> StorageSetting()
                 SettingsMenuNavItem.Api -> ApiSetting()
             }

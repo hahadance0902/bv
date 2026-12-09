@@ -100,7 +100,9 @@ fun BvPlayer(
     onSubtitleSizeChange: (TextUnit) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Dp) -> Unit,
-    onPlayModeChange: (PlayMode) -> Unit
+    onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger("BvPlayer")
@@ -634,6 +636,8 @@ fun BvPlayer(
                 logger.info { "On play mode change: $playMode" }
                 onPlayModeChange(playMode)
             },
+            onShowTopLeftInfoChange = onShowTopLeftInfoChange,
+            onShare = onShare,
             onRequestFocus = { focusRequester.requestFocus() },
         ) {
             LaunchedEffect(Unit) {

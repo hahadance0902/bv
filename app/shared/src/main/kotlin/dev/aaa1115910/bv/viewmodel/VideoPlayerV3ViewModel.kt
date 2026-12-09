@@ -126,9 +126,11 @@ class VideoPlayerV3ViewModel(
     var playerIconIdle by mutableStateOf("")
     var playerIconMoving by mutableStateOf("")
 
-    private var currentAid = 0L
+    var currentAid by mutableLongStateOf(0L)
+        private set
     var currentCid by mutableLongStateOf(0L)
     private var currentEpid = 0
+    var showTopLeftInfo by mutableStateOf(Prefs.showPlayerTopLeftInfo)
 
     private suspend fun releaseDanmakuPlayer() = withContext(Dispatchers.Main) {
         danmakuPlayer?.release()
@@ -517,7 +519,26 @@ class VideoPlayerV3ViewModel(
         }
     }
 
+    fun saveLocalProgress() {
+        val player = videoPlayer ?: return
+        val durationSec = (player.duration / 1000L).toInt().coerceAtLeast(0)
+        val positionSec = (player.currentPosition / 1000L).toInt().coerceAtLeast(0)
+        if (currentAid > 0L && (positionSec > 0 || durationSec > 0)) {
+            LocalLibraryRepository.updateWatchProgress(
+                avid = currentAid,
+                playedTime = positionSec,
+                duration = durationSec
+            )
+        }
+    }
+
     suspend fun uploadHistory(time: Int) {
+        val durationSec = ((videoPlayer?.duration ?: 0L) / 1000L).toInt().coerceAtLeast(0)
+        LocalLibraryRepository.updateWatchProgress(
+            avid = currentAid,
+            playedTime = time,
+            duration = durationSec
+        )
         runCatching {
             if (!fromSeason) {
                 logger.info { "Send heartbeat: [avid=$currentAid, cid=$currentCid, time=$time]" }

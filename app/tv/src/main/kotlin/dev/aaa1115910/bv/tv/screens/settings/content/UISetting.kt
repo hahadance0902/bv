@@ -65,7 +65,6 @@ fun UISetting(
 
     var showDensityDialog by remember { mutableStateOf(false) }
     var showThemeTypeDialog by remember { mutableStateOf(false) }
-    var showTvInterfaceDialog by remember { mutableStateOf(false) }
     val density by Prefs.densityFlow.collectAsState(context.resources.displayMetrics.widthPixels / 960f)
     val themeType by Prefs.themeTypeFlow.collectAsState(Prefs.themeType)
 
@@ -99,13 +98,6 @@ fun UISetting(
                         onClick = { showThemeTypeDialog = true }
                     )
                 }
-                item {
-                    SettingListItem(
-                        title = "電視介面設定",
-                        supportText = "設定 Google TV 模式下的播放資訊、左側工具列項目及返回行為",
-                        onClick = { showTvInterfaceDialog = true }
-                    )
-                }
             }
         }
     }
@@ -122,11 +114,6 @@ fun UISetting(
         onHideDialog = { showThemeTypeDialog = false },
         themeType = themeType,
         onThemeTypeChange = { Prefs.themeType = it }
-    )
-
-    TvInterfaceSettingDialog(
-        show = showTvInterfaceDialog,
-        onHideDialog = { showTvInterfaceDialog = false }
     )
 }
 

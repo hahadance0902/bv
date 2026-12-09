@@ -71,6 +71,7 @@ fun NavigationDrawerScope.DrawerContent(
     val centerFocusRequester = remember { FocusRequester() }
     var tabMoved by remember { mutableStateOf(true) }
 
+    val showUser by Prefs.showDrawerUserFlow.collectAsState(initial = Prefs.showDrawerUser)
     val showHome by Prefs.showDrawerHomeFlow.collectAsState(initial = Prefs.showDrawerHome)
     val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(initial = Prefs.showDrawerWatchHistory)
     val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(initial = Prefs.showDrawerPlaylist)
@@ -104,51 +105,54 @@ fun NavigationDrawerScope.DrawerContent(
             },
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-
-        NavigationDrawerItem(
-            modifier = Modifier,
-            onClick = {
-                if (isLogin) {
-                    onShowUserPanel()
-                } else {
-                    onLogin()
-                }
-            },
-            selected = selectedItem == DrawerItem.User,
-            leadingContent = {
-                if (isLogin) {
-                    Surface(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape),
-                        colors = SurfaceDefaults.colors(
-                            containerColor = Color.Gray
-                        )
-                    ) {
-                        AsyncImage(
+        if (showUser) {
+            NavigationDrawerItem(
+                modifier = Modifier,
+                onClick = {
+                    if (isLogin) {
+                        onShowUserPanel()
+                    } else {
+                        onLogin()
+                    }
+                },
+                selected = selectedItem == DrawerItem.User,
+                leadingContent = {
+                    if (isLogin) {
+                        Surface(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape),
-                            model = avatar,
-                            contentDescription = null,
-                            contentScale = ContentScale.FillBounds
+                            colors = SurfaceDefaults.colors(
+                                containerColor = Color.Gray
+                            )
+                        ) {
+                            AsyncImage(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape),
+                                model = avatar,
+                                contentDescription = null,
+                                contentScale = ContentScale.FillBounds
+                            )
+                        }
+                    } else {
+                        Icon(
+                            imageVector = DrawerItem.User.displayIcon,
+                            contentDescription = null
                         )
                     }
-                } else {
-                    Icon(
-                        imageVector = DrawerItem.User.displayIcon,
-                        contentDescription = null
-                    )
                 }
+            ) {
+                Text(
+                    modifier = Modifier
+                        .basicMarquee(),
+                    text = if (isLogin) username
+                    else DrawerItem.User.displayName,
+                    maxLines = 1
+                )
             }
-        ) {
-            Text(
-                modifier = Modifier
-                    .basicMarquee(),
-                text = if (isLogin) username
-                else DrawerItem.User.displayName,
-                maxLines = 1
-            )
+        } else {
+            androidx.compose.foundation.layout.Spacer(modifier = Modifier)
         }
         val visibleItems = listOfNotNull(
             DrawerItem.Search.takeIf { showSearch },

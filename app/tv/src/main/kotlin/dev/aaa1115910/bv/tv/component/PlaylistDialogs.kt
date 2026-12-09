@@ -1,6 +1,8 @@
 package dev.aaa1115910.bv.tv.component
 
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -8,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
@@ -105,9 +108,9 @@ fun VideoLongPressActionDialog(
     onSelectAddRemovePlaylist: () -> Unit,
     onSelectCreatePlaylist: (() -> Unit)? = null
 ) {
-    val firstFocusRequester = remember { FocusRequester() }
+    val neutralFocusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        runCatching { firstFocusRequester.requestFocus() }
+        runCatching { neutralFocusRequester.requestFocus() }
     }
 
     TvAlertDialog(
@@ -124,9 +127,14 @@ fun VideoLongPressActionDialog(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(1.dp)
+                        .focusRequester(neutralFocusRequester)
+                        .focusable()
+                )
                 if (onRemoveWatchHistory != null) {
                     ListItem(
-                        modifier = Modifier.focusRequester(firstFocusRequester),
                         selected = false,
                         onClick = {
                             onRemoveWatchHistory()
@@ -138,11 +146,6 @@ fun VideoLongPressActionDialog(
                     )
                 }
                 ListItem(
-                    modifier = if (onRemoveWatchHistory == null) {
-                        Modifier.focusRequester(firstFocusRequester)
-                    } else {
-                        Modifier
-                    },
                     selected = false,
                     onClick = onSelectAddRemovePlaylist,
                     headlineContent = {

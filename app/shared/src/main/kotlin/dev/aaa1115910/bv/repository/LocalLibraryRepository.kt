@@ -20,16 +20,25 @@ data class WatchHistoryItem(
     val cover: String = "",
     val upName: String = "",
     val playedTime: Int = 0,
+    val duration: Int = 0,
     val fromSeason: Boolean = false,
     val epid: Int? = null,
     val seasonId: Int? = null,
     val updatedAt: Long = System.currentTimeMillis()
 ) {
+    fun progressFraction(): Float? =
+        if (duration > 0 && playedTime > 0) {
+            (playedTime.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+        } else {
+            null
+        }
+
     fun toVideoCardData(): VideoCardData = VideoCardData(
         avid = avid,
         title = title,
         cover = cover,
         upName = upName,
+        time = if (duration > 0) duration.toLong() else null,
         jumpToSeason = fromSeason,
         epId = epid
     )
@@ -100,6 +109,9 @@ object LocalLibraryRepository {
     private val _watchHistoryFlow = MutableStateFlow<List<WatchHistoryItem>>(emptyList())
     val watchHistoryFlow: StateFlow<List<WatchHistoryItem>> = _watchHistoryFlow.asStateFlow()
 
+    private val _progressMapFlow = MutableStateFlow<Map<Long, Float>>(emptyMap())
+    val progressMapFlow: StateFlow<Map<Long, Float>> = _progressMapFlow.asStateFlow()
+
     private val _playlistsFlow = MutableStateFlow<List<PlaylistGroup>>(emptyList())
     val playlistsFlow: StateFlow<List<PlaylistGroup>> = _playlistsFlow.asStateFlow()
 
@@ -107,9 +119,17 @@ object LocalLibraryRepository {
         reloadFromDisk()
     }
 
+    private fun refreshProgressMap(items: List<WatchHistoryItem>) {
+        _progressMapFlow.value = items.mapNotNull { item ->
+            item.progressFraction()?.let { item.avid to it }
+        }.toMap()
+    }
+
     fun reloadFromDisk() {
         synchronized(lock) {
-            _watchHistoryFlow.value = readWatchHistoryFromDisk()
+            val history = readWatchHistoryFromDisk()
+            _watchHistoryFlow.value = history
+            refreshProgressMap(history)
             _playlistsFlow.value = readPlaylistsFromDisk()
         }
     }
@@ -156,6 +176,7 @@ object LocalLibraryRepository {
         cover: String = "",
         upName: String = "",
         playedTime: Int = 0,
+        duration: Int = 0,
         fromSeason: Boolean = false,
         epid: Int? = null,
         seasonId: Int? = null
@@ -171,7 +192,8 @@ object LocalLibraryRepository {
                 title = title,
                 cover = cover.ifBlank { existing?.cover.orEmpty() },
                 upName = upName.ifBlank { existing?.upName.orEmpty() },
-                playedTime = playedTime,
+                playedTime = if (playedTime > 0) playedTime else (existing?.playedTime ?: 0),
+                duration = if (duration > 0) duration else (existing?.duration ?: 0),
                 fromSeason = fromSeason,
                 epid = epid ?: existing?.epid,
                 seasonId = seasonId ?: existing?.seasonId,
@@ -184,7 +206,27 @@ object LocalLibraryRepository {
                 current
             }
             _watchHistoryFlow.value = trimmed
+            refreshProgressMap(trimmed)
             writeWatchHistoryToDisk(trimmed)
+        }
+    }
+
+    fun updateWatchProgress(avid: Long, playedTime: Int, duration: Int) {
+        if (avid <= 0L) return
+        synchronized(lock) {
+            val current = _watchHistoryFlow.value.toMutableList()
+            val index = current.indexOfFirst { it.avid == avid }
+            if (index >= 0) {
+                val existing = current[index]
+                current[index] = existing.copy(
+                    playedTime = playedTime.coerceAtLeast(0),
+                    duration = if (duration > 0) duration else existing.duration,
+                    updatedAt = System.currentTimeMillis()
+                )
+                _watchHistoryFlow.value = current
+                refreshProgressMap(current)
+                writeWatchHistoryToDisk(current)
+            }
         }
     }
 
@@ -192,6 +234,7 @@ object LocalLibraryRepository {
         synchronized(lock) {
             val updated = _watchHistoryFlow.value.filterNot { it.avid == avid }
             _watchHistoryFlow.value = updated
+            refreshProgressMap(updated)
             writeWatchHistoryToDisk(updated)
         }
     }

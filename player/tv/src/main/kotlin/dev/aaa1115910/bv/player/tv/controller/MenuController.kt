@@ -56,6 +56,8 @@ import dev.aaa1115910.bv.player.tv.controller.playermenu.DanmakuMenuList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.MenuNavList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.OthersMenuList
 import dev.aaa1115910.bv.player.tv.controller.playermenu.PictureMenuList
+import dev.aaa1115910.bv.player.tv.controller.playermenu.PlaySpeedMenuList
+import dev.aaa1115910.bv.player.tv.controller.playermenu.component.MenuListItem
 import dev.aaa1115910.bv.util.requestFocus
 import dev.aaa1115910.bv.util.swapList
 import kotlinx.coroutines.delay
@@ -78,7 +80,9 @@ fun MenuController(
     onSubtitleSizeChange: (TextUnit) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Dp) -> Unit,
-    onPlayModeChange: (PlayMode) -> Unit
+    onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val defaultFocusRequester = remember { FocusRequester() }
@@ -115,7 +119,9 @@ fun MenuController(
                 onSubtitleSizeChange = onSubtitleSizeChange,
                 onSubtitleBackgroundOpacityChange = onSubtitleBackgroundOpacityChange,
                 onSubtitleBottomPadding = onSubtitleBottomPadding,
-                onPlayModeChange = onPlayModeChange
+                onPlayModeChange = onPlayModeChange,
+                onShowTopLeftInfoChange = onShowTopLeftInfoChange,
+                onShare = onShare
             )
         }
     }
@@ -139,7 +145,9 @@ fun MenuController(
     onSubtitleSizeChange: (TextUnit) -> Unit,
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Dp) -> Unit,
-    onPlayModeChange: (PlayMode) -> Unit
+    onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     var selectedNavItem by remember { mutableStateOf(VideoPlayerMenuNavItem.Picture) }
     var focusState by remember { mutableStateOf(MenuFocusState.MenuNav) }
@@ -177,7 +185,9 @@ fun MenuController(
                     onSubtitleSizeChange = onSubtitleSizeChange,
                     onSubtitleBackgroundOpacityChange = onSubtitleBackgroundOpacityChange,
                     onSubtitleBottomPadding = onSubtitleBottomPadding,
-                    onPlayModeChange = onPlayModeChange
+                    onPlayModeChange = onPlayModeChange,
+                    onShowTopLeftInfoChange = onShowTopLeftInfoChange,
+                    onShare = onShare
                 )
                 MenuNavList(
                     modifier = Modifier
@@ -189,11 +199,22 @@ fun MenuController(
                                 }
                                 return@onPreviewKeyEvent true
                             }
-                            if (it.key == Key.DirectionLeft) focusState = MenuFocusState.Menu
+                            if (it.key == Key.DirectionLeft && selectedNavItem != VideoPlayerMenuNavItem.Share) {
+                                focusState = if (selectedNavItem == VideoPlayerMenuNavItem.PlaySpeed) {
+                                    MenuFocusState.Items
+                                } else {
+                                    MenuFocusState.Menu
+                                }
+                            }
                             false
                         },
                     selectedMenu = selectedNavItem,
                     onSelectedChanged = { selectedNavItem = it },
+                    onItemClick = { item ->
+                        if (item == VideoPlayerMenuNavItem.Share) {
+                            onShare()
+                        }
+                    },
                     isFocusing = focusState == MenuFocusState.MenuNav
                 )
             }
@@ -220,6 +241,8 @@ private fun MenuList(
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Dp) -> Unit,
     onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {},
     onFocusStateChange: (MenuFocusState) -> Unit
 ) {
     Box(
@@ -259,10 +282,26 @@ private fun MenuList(
                 )
             }
 
+            VideoPlayerMenuNavItem.PlaySpeed -> {
+                PlaySpeedMenuList(
+                    onPlaySpeedChange = onPlaySpeedChange,
+                    onFocusStateChange = onFocusStateChange
+                )
+            }
+
             VideoPlayerMenuNavItem.Others -> {
                 OthersMenuList(
                     onPlayModeChange = onPlayModeChange,
+                    onShowTopLeftInfoChange = onShowTopLeftInfoChange,
                     onFocusStateChange = onFocusStateChange
+                )
+            }
+
+            VideoPlayerMenuNavItem.Share -> {
+                MenuListItem(
+                    text = "分享此影片",
+                    expanded = false,
+                    onClick = onShare
                 )
             }
         }

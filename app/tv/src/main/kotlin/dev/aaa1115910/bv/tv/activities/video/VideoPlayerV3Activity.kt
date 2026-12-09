@@ -86,6 +86,7 @@ class VideoPlayerV3Activity : ComponentActivity() {
 
     override fun onPause() {
         super.onPause()
+        playerViewModel.saveLocalProgress()
         playerViewModel.videoPlayer?.pause()
         playerViewModel.danmakuPlayer?.pause()
     }

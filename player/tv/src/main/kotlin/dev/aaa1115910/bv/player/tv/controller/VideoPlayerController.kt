@@ -81,6 +81,8 @@ fun VideoPlayerController(
     onSubtitleBackgroundOpacityChange: (Float) -> Unit,
     onSubtitleBottomPadding: (Dp) -> Unit,
     onPlayModeChange: (PlayMode) -> Unit,
+    onShowTopLeftInfoChange: (Boolean) -> Unit = {},
+    onShare: () -> Unit = {},
 
     onRequestFocus: () -> Unit,
     content: @Composable BoxScope.() -> Unit
@@ -364,7 +366,12 @@ fun VideoPlayerController(
             onSubtitleSizeChange = onSubtitleSizeChange,
             onSubtitleBackgroundOpacityChange = onSubtitleBackgroundOpacityChange,
             onSubtitleBottomPadding = onSubtitleBottomPadding,
-            onPlayModeChange = onPlayModeChange
+            onPlayModeChange = onPlayModeChange,
+            onShowTopLeftInfoChange = onShowTopLeftInfoChange,
+            onShare = {
+                showMenuController = false
+                onShare()
+            }
         )
     }
 }

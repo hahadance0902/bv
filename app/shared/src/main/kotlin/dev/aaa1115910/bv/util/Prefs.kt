@@ -330,6 +330,12 @@ object Prefs {
     val showPlayerTopLeftInfoFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefShowPlayerTopLeftInfoRequest)
 
+    var showDrawerUser: Boolean
+        get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerUserRequest).first() }
+        set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerUserKey, value) }
+    val showDrawerUserFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShowDrawerUserRequest)
+
     var showDrawerHome: Boolean
         get() = runBlocking { dsm.getPreferenceFlow(PrefKeys.prefShowDrawerHomeRequest).first() }
         set(value) = runBlocking { dsm.editPreference(PrefKeys.prefShowDrawerHomeKey, value) }
@@ -430,6 +436,7 @@ object PrefKeys {
     val prefThemeTypeKey = intPreferencesKey("theme_type")
     val prefPlayModeKey = intPreferencesKey("play_mode")
     val prefShowPlayerTopLeftInfoKey = booleanPreferencesKey("tv_show_player_top_left_info")
+    val prefShowDrawerUserKey = booleanPreferencesKey("tv_show_drawer_user")
     val prefShowDrawerHomeKey = booleanPreferencesKey("tv_show_drawer_home")
     val prefShowDrawerWatchHistoryKey = booleanPreferencesKey("tv_show_drawer_watch_history")
     val prefShowDrawerPlaylistKey = booleanPreferencesKey("tv_show_drawer_playlist")
@@ -455,7 +462,7 @@ object PrefKeys {
     val prefDefaultDanmakuOpacityRequest = PreferenceRequest(prefDefaultDanmakuOpacityKey, 1f)
     val prefDefaultDanmakuEnabledRequest = PreferenceRequest(prefDefaultDanmakuEnabledKey, false)
     val prefDefaultDanmakuTypesRequest =
-        PreferenceRequest(prefDefaultDanmakuTypesKey, "0,1,2,3")
+        PreferenceRequest(prefDefaultDanmakuTypesKey, "")
     val prefDefaultDanmakuAreaRequest = PreferenceRequest(prefDefaultDanmakuAreaKey, 1f)
     val prefDefaultVideoCodecRequest =
         PreferenceRequest(prefDefaultVideoCodecKey, VideoCodec.AVC.ordinal)
@@ -496,6 +503,7 @@ object PrefKeys {
     val prefThemeTypeRequest = PreferenceRequest(prefThemeTypeKey, ThemeType.Auto.ordinal)
     val prefPlayModeRequest = PreferenceRequest(prefPlayModeKey, PlayMode.Sequential.ordinal)
     val prefShowPlayerTopLeftInfoRequest = PreferenceRequest(prefShowPlayerTopLeftInfoKey, true)
+    val prefShowDrawerUserRequest = PreferenceRequest(prefShowDrawerUserKey, true)
     val prefShowDrawerHomeRequest = PreferenceRequest(prefShowDrawerHomeKey, true)
     val prefShowDrawerWatchHistoryRequest = PreferenceRequest(prefShowDrawerWatchHistoryKey, true)
     val prefShowDrawerPlaylistRequest = PreferenceRequest(prefShowDrawerPlaylistKey, true)

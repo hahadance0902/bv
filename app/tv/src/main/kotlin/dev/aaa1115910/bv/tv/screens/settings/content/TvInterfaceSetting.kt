@@ -1,0 +1,166 @@
+package dev.aaa1115910.bv.tv.screens.settings.content
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Checkbox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.tv.material3.ListItem
+import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.OutlinedButton
+import androidx.tv.material3.Text
+import dev.aaa1115910.bv.tv.component.TvAlertDialog
+import dev.aaa1115910.bv.tv.component.settings.SettingListItem
+import dev.aaa1115910.bv.tv.component.settings.SettingSwitchListItem
+import dev.aaa1115910.bv.tv.screens.settings.SettingsMenuNavItem
+import dev.aaa1115910.bv.util.Prefs
+
+@Composable
+fun TvInterfaceSetting(
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val showPlayerTopLeftInfo by Prefs.showPlayerTopLeftInfoFlow.collectAsState(Prefs.showPlayerTopLeftInfo)
+    val doubleBackExitOnDrawer by Prefs.doubleBackExitOnDrawerFlow.collectAsState(Prefs.doubleBackExitOnDrawer)
+    var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = SettingsMenuNavItem.TvInterface.getDisplayName(context),
+                style = MaterialTheme.typography.displaySmall
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    SettingSwitchListItem(
+                        title = "顯示播放左上方影片資訊",
+                        supportText = "播放影片時在左上方顯示半透明背景的影片資訊",
+                        checked = showPlayerTopLeftInfo,
+                        onCheckedChange = { Prefs.showPlayerTopLeftInfo = it }
+                    )
+                }
+                item {
+                    SettingListItem(
+                        title = "左側工具列顯示項目",
+                        supportText = "勾選左側工具列要顯示或隱藏的項目（含點擊登入）",
+                        onClick = { showDrawerVisibilityDialog = true }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "焦點在左側工具列時連按兩次 Back 退出",
+                        supportText = "開啟後，於內容區按 Back 會先退回左側工具列，在工具列連按兩次 Back 才退出",
+                        checked = doubleBackExitOnDrawer,
+                        onCheckedChange = { Prefs.doubleBackExitOnDrawer = it }
+                    )
+                }
+            }
+        }
+    }
+
+    if (showDrawerVisibilityDialog) {
+        DrawerVisibilityDialog(
+            onDismiss = { showDrawerVisibilityDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun DrawerVisibilityDialog(
+    onDismiss: () -> Unit
+) {
+    val showUser by Prefs.showDrawerUserFlow.collectAsState(Prefs.showDrawerUser)
+    val showSearch by Prefs.showDrawerSearchFlow.collectAsState(Prefs.showDrawerSearch)
+    val showHome by Prefs.showDrawerHomeFlow.collectAsState(Prefs.showDrawerHome)
+    val showWatchHistory by Prefs.showDrawerWatchHistoryFlow.collectAsState(Prefs.showDrawerWatchHistory)
+    val showPlaylist by Prefs.showDrawerPlaylistFlow.collectAsState(Prefs.showDrawerPlaylist)
+    val showUgc by Prefs.showDrawerUgcFlow.collectAsState(Prefs.showDrawerUgc)
+    val showPgc by Prefs.showDrawerPgcFlow.collectAsState(Prefs.showDrawerPgc)
+
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
+
+    val items = listOf(
+        Triple("點擊登入", showUser) { v: Boolean -> Prefs.showDrawerUser = v },
+        Triple("搜尋", showSearch) { v: Boolean -> Prefs.showDrawerSearch = v },
+        Triple("首頁", showHome) { v: Boolean -> Prefs.showDrawerHome = v },
+        Triple("觀看記錄", showWatchHistory) { v: Boolean -> Prefs.showDrawerWatchHistory = v },
+        Triple("播放清單", showPlaylist) { v: Boolean -> Prefs.showDrawerPlaylist = v },
+        Triple("UGC", showUgc) { v: Boolean -> Prefs.showDrawerUgc = v },
+        Triple("PGC", showPgc) { v: Boolean -> Prefs.showDrawerPgc = v },
+    )
+
+    TvAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "左側工具列顯示項目") },
+        text = {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 340.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(items.size) { index ->
+                    val (label, checked, onChanged) = items[index]
+                    ListItem(
+                        modifier = if (index == 0) Modifier.focusRequester(focusRequester) else Modifier,
+                        selected = checked,
+                        onClick = { onChanged(!checked) },
+                        headlineContent = {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = label,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = null
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            OutlinedButton(onClick = onDismiss) {
+                Text(text = "完成")
+            }
+        }
+    )
+}

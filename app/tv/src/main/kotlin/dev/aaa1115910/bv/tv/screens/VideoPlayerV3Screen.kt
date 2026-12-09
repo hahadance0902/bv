@@ -1,12 +1,14 @@
 package dev.aaa1115910.bv.tv.screens
 
 import android.app.Activity
+import android.content.Intent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import dev.aaa1115910.biliapi.util.toBv
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerDanmakuMasksData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerHistoryData
@@ -95,7 +97,7 @@ fun VideoPlayerV3Screen(
             currentSubtitleBottomPadding = playerViewModel.currentSubtitleBottomPadding,
             currentPlayMode = playerViewModel.currentPlayMode,
             incognitoMode = Prefs.incognitoMode,
-            showTopLeftInfo = Prefs.showPlayerTopLeftInfo,
+            showTopLeftInfo = playerViewModel.showTopLeftInfo,
         ),
         LocalVideoPlayerDanmakuMasksData provides VideoPlayerDanmakuMasksData(
             danmakuMasks = playerViewModel.danmakuMasks,
@@ -195,6 +197,23 @@ fun VideoPlayerV3Screen(
             onPlayModeChange = { playMode ->
                 Prefs.defaultPlayMode = playMode
                 playerViewModel.currentPlayMode = playMode
+            },
+            onShowTopLeftInfoChange = { show ->
+                Prefs.showPlayerTopLeftInfo = show
+                playerViewModel.showTopLeftInfo = show
+            },
+            onShare = {
+                val aid = playerViewModel.currentAid
+                if (aid > 0L) {
+                    val shareUrl = "https://www.bilibili.com/video/${aid.toBv()}"
+                    val shareTitle = playerViewModel.title.ifBlank { shareUrl }
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, shareTitle)
+                        putExtra(Intent.EXTRA_TEXT, "$shareTitle\n$shareUrl")
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, "分享影片"))
+                }
             }
         )
     }

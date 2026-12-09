@@ -69,7 +69,20 @@ class ExoMediaPlayer(
 
     @OptIn(UnstableApi::class)
     override fun playUrl(videoUrl: String?, audioUrl: String?) {
-        val errorPolicy = androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(5)
+        val errorPolicy = object : androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy(5) {
+            override fun getRetryDelayMsFor(
+                loadErrorInfo: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo
+            ): Long {
+                val ex = loadErrorInfo.exception
+                if (ex is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException &&
+                    (ex.responseCode == 403 || ex.responseCode == 567) &&
+                    loadErrorInfo.errorCount <= 3
+                ) {
+                    return 400L * loadErrorInfo.errorCount
+                }
+                return super.getRetryDelayMsFor(loadErrorInfo)
+            }
+        }
         val videoMediaSource = videoUrl?.let {
             ProgressiveMediaSource.Factory(dataSourceFactory)
                 .setLoadErrorHandlingPolicy(errorPolicy)

@@ -21,6 +21,7 @@ fun MenuNavList(
     modifier: Modifier = Modifier,
     selectedMenu: VideoPlayerMenuNavItem,
     onSelectedChanged: (VideoPlayerMenuNavItem) -> Unit,
+    onItemClick: (VideoPlayerMenuNavItem) -> Unit = {},
     isFocusing: Boolean
 ) {
     val context = LocalContext.current
@@ -40,7 +41,7 @@ fun MenuNavList(
                 icon = item.icon,
                 expanded = isFocusing,
                 selected = selectedMenu == item,
-                onClick = {},
+                onClick = { onItemClick(item) },
                 onFocus = { onSelectedChanged(item) },
             )
         }

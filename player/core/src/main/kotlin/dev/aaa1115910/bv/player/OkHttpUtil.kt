@@ -66,17 +66,41 @@ object OkHttpUtil {
                         .build()
                     response = chain.proceed(retryRequest)
                 } else if (response.code == 403) {
-                    response.close()
-                    val retryBuilder = request.newBuilder()
-                    if (request.header("Referer") == null) {
-                        retryBuilder.header("Referer", "https://www.bilibili.com")
+                    val browserUa =
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                    val attempts = listOf(
+                        request.newBuilder().apply {
+                            header("Referer", "https://www.bilibili.com/")
+                            header("Origin", "https://www.bilibili.com")
+                            if (request.url.host.contains("akamaized.net") && request.header("Range") != null) {
+                                removeHeader("Range")
+                            } else if (request.header("Range") == null) {
+                                header("Range", "bytes=0-")
+                            }
+                        }.build(),
+                        request.newBuilder().apply {
+                            header("User-Agent", browserUa)
+                            header("Referer", "https://www.bilibili.com/")
+                            header("Origin", "https://www.bilibili.com")
+                            if (request.header("Range") != null) {
+                                removeHeader("Range")
+                            } else {
+                                header("Range", "bytes=0-")
+                            }
+                        }.build(),
+                        request.newBuilder().apply {
+                            header("User-Agent", browserUa)
+                            header("Referer", "https://www.bilibili.com/")
+                            header("Origin", "https://www.bilibili.com")
+                            header("Range", "bytes=0-")
+                        }.build()
+                    )
+                    for ((idx, retryReq) in attempts.withIndex()) {
+                        response.close()
+                        runCatching { Thread.sleep(150L * (idx + 1)) }
+                        response = chain.proceed(retryReq)
+                        if (response.code != 403) break
                     }
-                    if (request.url.host.contains("akamaized.net") && request.header("Range") != null) {
-                        retryBuilder.removeHeader("Range")
-                    } else if (request.header("Range") == null) {
-                        retryBuilder.header("Range", "bytes=0-")
-                    }
-                    response = chain.proceed(retryBuilder.build())
                 }
                 response
             }
