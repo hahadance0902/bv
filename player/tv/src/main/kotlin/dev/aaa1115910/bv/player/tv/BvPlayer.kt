@@ -103,6 +103,8 @@ fun BvPlayer(
     onPlayModeChange: (PlayMode) -> Unit,
     onShowTopLeftInfoChange: (Boolean) -> Unit = {},
     onShare: () -> Unit = {},
+    onToggleSubscribeChannel: () -> Unit = {},
+    onTogglePlaylist: () -> Unit = {},
     onPlayerError: (Exception) -> Boolean = { false }
 ) {
     val scope = rememberCoroutineScope()
@@ -642,6 +644,8 @@ fun BvPlayer(
             },
             onShowTopLeftInfoChange = onShowTopLeftInfoChange,
             onShare = onShare,
+            onToggleSubscribeChannel = onToggleSubscribeChannel,
+            onTogglePlaylist = onTogglePlaylist,
             onRequestFocus = { focusRequester.requestFocus() },
         ) {
             LaunchedEffect(Unit) {

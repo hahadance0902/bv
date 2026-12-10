@@ -287,6 +287,38 @@ object LocalLibraryRepository {
         }
     }
 
+    fun createPlaylistWithItems(name: String, items: List<PlaylistVideoItem>): PlaylistGroup? {
+        val trimmedName = name.trim()
+        if (trimmedName.isEmpty()) return null
+        val deduped = items.distinctBy { it.avid }
+        synchronized(lock) {
+            val current = _playlistsFlow.value.toMutableList()
+            val existingIndex = current.indexOfFirst { it.name == trimmedName }
+            val resultGroup: PlaylistGroup
+            if (existingIndex >= 0) {
+                val existing = current[existingIndex]
+                val existingAvids = existing.items.map { it.avid }.toSet()
+                val newItems = deduped.filter { it.avid !in existingAvids }
+                resultGroup = existing.copy(items = existing.items + newItems)
+                current[existingIndex] = resultGroup
+            } else {
+                resultGroup = PlaylistGroup(
+                    id = UUID.randomUUID().toString(),
+                    name = trimmedName,
+                    items = deduped
+                )
+                current.add(0, resultGroup)
+            }
+            _playlistsFlow.value = current
+            writePlaylistsToDisk(current)
+            return resultGroup
+        }
+    }
+
+    fun isVideoInAnyPlaylist(avid: Long): Boolean {
+        return _playlistsFlow.value.any { group -> group.items.any { it.avid == avid } }
+    }
+
     fun toggleVideoInPlaylist(groupId: String, item: PlaylistVideoItem) {
         synchronized(lock) {
             val current = _playlistsFlow.value.toMutableList()

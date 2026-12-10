@@ -5,9 +5,16 @@ import android.content.Intent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import dev.aaa1115910.biliapi.repositories.VideoDetailRepository
 import dev.aaa1115910.biliapi.util.toBv
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerDanmakuMasksData
@@ -29,13 +36,18 @@ import dev.aaa1115910.bv.player.entity.VideoPlayerSeekThumbData
 import dev.aaa1115910.bv.player.entity.VideoPlayerVideoInfoData
 import dev.aaa1115910.bv.player.entity.VideoPlayerVideoShotData
 import dev.aaa1115910.bv.player.tv.BvPlayer
+import dev.aaa1115910.bv.repository.LocalLibraryRepository
+import dev.aaa1115910.bv.repository.PlaylistVideoItem
+import dev.aaa1115910.bv.tv.component.VideoPlaylistMenuHost
 import dev.aaa1115910.bv.util.Prefs
 import dev.aaa1115910.bv.util.swapList
+import dev.aaa1115910.bv.util.toast
 import dev.aaa1115910.bv.viewmodel.VideoPlayerV3ViewModel
 import io.github.oshai.kotlinlogging.KotlinLogging
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
+import org.koin.compose.koinInject
 
 @Composable
 fun VideoPlayerV3Screen(
@@ -45,6 +57,41 @@ fun VideoPlayerV3Screen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val logger = KotlinLogging.logger { }
+    val videoDetailRepository: VideoDetailRepository = koinInject()
+
+    val videoInfoAutoHideSeconds by Prefs.videoInfoAutoHideSecondsFlow.collectAsState(Prefs.videoInfoAutoHideSeconds)
+    val shortPressShowVideoInfo by Prefs.shortPressShowVideoInfoFlow.collectAsState(Prefs.shortPressShowVideoInfo)
+    val subscriptions by LocalLibraryRepository.subscriptionsFlow.collectAsState()
+    val playlists by LocalLibraryRepository.playlistsFlow.collectAsState()
+
+    var authorInfo by remember(playerViewModel.currentAid) {
+        mutableStateOf<Triple<Long, String, String>?>(null)
+    }
+    var videoCover by remember(playerViewModel.currentAid) { mutableStateOf("") }
+    var showPlaylistMenu by remember { mutableStateOf(false) }
+
+    LaunchedEffect(playerViewModel.currentAid) {
+        val aid = playerViewModel.currentAid
+        if (aid > 0L) {
+            runCatching {
+                val detail = videoDetailRepository.getVideoDetail(
+                    aid = aid,
+                    preferApiType = Prefs.apiType
+                )
+                videoCover = detail.cover
+                if (detail.author.mid > 0L) {
+                    authorInfo = Triple(detail.author.mid, detail.author.name, detail.author.face)
+                }
+            }
+        }
+    }
+
+    val isChannelSubscribed = authorInfo?.first?.let { mid ->
+        subscriptions.any { it.mid == mid }
+    } == true
+    val isInPlaylist = playlists.any { group ->
+        group.items.any { it.avid == playerViewModel.currentAid }
+    }
 
     CompositionLocalProvider(
         LocalVideoPlayerSeekThumbData provides VideoPlayerSeekThumbData(
@@ -98,6 +145,10 @@ fun VideoPlayerV3Screen(
             currentPlayMode = playerViewModel.currentPlayMode,
             incognitoMode = Prefs.incognitoMode,
             showTopLeftInfo = playerViewModel.showTopLeftInfo,
+            videoInfoAutoHideSeconds = videoInfoAutoHideSeconds,
+            shortPressShowVideoInfo = shortPressShowVideoInfo,
+            isChannelSubscribed = isChannelSubscribed,
+            isInPlaylist = isInPlaylist,
         ),
         LocalVideoPlayerDanmakuMasksData provides VideoPlayerDanmakuMasksData(
             danmakuMasks = playerViewModel.danmakuMasks,
@@ -229,7 +280,41 @@ fun VideoPlayerV3Screen(
                     }
                     context.startActivity(Intent.createChooser(shareIntent, "分享影片"))
                 }
+            },
+            onToggleSubscribeChannel = {
+                val author = authorInfo
+                if (author != null) {
+                    val nowSubscribed = LocalLibraryRepository.toggleSubscribeChannel(
+                        mid = author.first,
+                        name = author.second,
+                        face = author.third
+                    )
+                    (if (nowSubscribed) "已訂閱 ${author.second}" else "已取消訂閱 ${author.second}").toast(context)
+                } else {
+                    "尚未取得頻道資訊".toast(context)
+                }
+            },
+            onTogglePlaylist = {
+                if (playerViewModel.currentAid > 0L) {
+                    showPlaylistMenu = true
+                }
             }
+        )
+
+        VideoPlaylistMenuHost(
+            showMenu = showPlaylistMenu,
+            videoItem = if (playerViewModel.currentAid > 0L) {
+                PlaylistVideoItem(
+                    avid = playerViewModel.currentAid,
+                    title = playerViewModel.title,
+                    cover = videoCover,
+                    upName = authorInfo?.second ?: ""
+                )
+            } else {
+                null
+            },
+            onDismiss = { showPlaylistMenu = false },
+            directToChecklist = true
         )
     }
 }

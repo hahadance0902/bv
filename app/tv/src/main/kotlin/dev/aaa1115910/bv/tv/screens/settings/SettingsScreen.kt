@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Scaffold
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -129,6 +132,10 @@ fun SettingsNav(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val listState = rememberLazyListState()
+    val menuItems = remember {
+        SettingsMenuNavItem.entries - listOf(SettingsMenuNavItem.PlayerType)
+    }
 
     LaunchedEffect(isFocusing) {
         if (isFocusing) focusRequester.requestFocus(scope)
@@ -139,25 +146,38 @@ fun SettingsNav(
     }
 
     LazyColumn(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(24.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        for (item in SettingsMenuNavItem.entries - listOf(SettingsMenuNavItem.PlayerType)) {
+        itemsIndexed(
+            items = menuItems,
+            key = { _, item -> item }
+        ) { index, item ->
             val buttonModifier = if (currentMenu == item) Modifier
                 .focusRequester(focusRequester)
                 .fillMaxWidth()
             else Modifier.fillMaxWidth()
-            item {
-                SettingsMenuButton(
-                    modifier = buttonModifier,
-                    text = item.getDisplayName(context),
-                    selected = currentMenu == item,
-                    onFocus = {
+            SettingsMenuButton(
+                modifier = buttonModifier,
+                text = item.getDisplayName(context),
+                selected = !isFocusing && currentMenu == item,
+                onFocus = {
+                    if (currentMenu != item) {
                         onMenuChanged(item)
                     }
-                )
-            }
+                    val layoutInfo = listState.layoutInfo
+                    val viewportHeight = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
+                    val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                    if (viewportHeight > 0 && itemInfo != null) {
+                        val centerOffset = (viewportHeight - itemInfo.size) / 2
+                        scope.launch {
+                            listState.scrollToItem(index, -centerOffset.coerceAtLeast(0))
+                        }
+                    }
+                }
+            )
         }
     }
 }

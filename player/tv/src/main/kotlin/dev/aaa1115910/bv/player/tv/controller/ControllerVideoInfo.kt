@@ -1,6 +1,5 @@
 package dev.aaa1115910.bv.player.tv.controller
 
-import android.os.CountDownTimer
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -9,23 +8,30 @@ import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -34,14 +40,20 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
+import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import dev.aaa1115910.biliapi.entity.video.Subtitle
+import dev.aaa1115910.bv.player.entity.DanmakuType
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerClockData
+import dev.aaa1115910.bv.player.entity.LocalVideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerSeekData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerSeekThumbData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerStateData
 import dev.aaa1115910.bv.player.entity.LocalVideoPlayerVideoInfoData
 import dev.aaa1115910.bv.player.entity.VideoPlayerClockData
+import dev.aaa1115910.bv.player.entity.VideoPlayerConfigData
 import dev.aaa1115910.bv.player.entity.VideoPlayerSeekData
 import dev.aaa1115910.bv.player.entity.VideoPlayerSeekThumbData
 import dev.aaa1115910.bv.player.entity.VideoPlayerStateData
@@ -49,36 +61,47 @@ import dev.aaa1115910.bv.player.entity.VideoPlayerVideoInfoData
 import dev.aaa1115910.bv.player.seekbar.SeekMoveState
 import dev.aaa1115910.bv.player.tv.VideoSeekBar
 import dev.aaa1115910.bv.util.formatHourMinSec
+import dev.aaa1115910.bv.util.toast
+import kotlinx.coroutines.delay
 
 @Composable
 fun ControllerVideoInfo(
     modifier: Modifier = Modifier,
     show: Boolean,
-    onHideInfo: () -> Unit
+    onHideInfo: () -> Unit,
+    onPlay: () -> Unit = {},
+    onPause: () -> Unit = {},
+    onPlaySpeedChange: (Float) -> Unit = {},
+    onOpenResolutionMenu: () -> Unit = {},
+    onToggleSubscribeChannel: () -> Unit = {},
+    onTogglePlaylist: () -> Unit = {},
+    onSubtitleChange: (Subtitle) -> Unit = {},
+    onDanmakuSwitchChange: (List<DanmakuType>) -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
     val videoPlayerClockData = LocalVideoPlayerClockData.current
     val videoPlayerSeekData = LocalVideoPlayerSeekData.current
     val videoPlayerSeekThumbData = LocalVideoPlayerSeekThumbData.current
     val videoPlayerVideoInfoData = LocalVideoPlayerVideoInfoData.current
     val videoPlayerStateData = LocalVideoPlayerStateData.current
+    val videoPlayerConfigData = LocalVideoPlayerConfigData.current
 
-    var seekHideTimer: CountDownTimer? by remember { mutableStateOf(null) }
-    val setCloseInfoTimer: () -> Unit = {
-        if (show) {
-            seekHideTimer?.cancel()
-            seekHideTimer = object : CountDownTimer(5000, 1000) {
-                override fun onTick(millisUntilFinished: Long) {}
-                override fun onFinish() = onHideInfo()
-            }
-            seekHideTimer?.start()
-        } else {
-            seekHideTimer?.cancel()
-            seekHideTimer = null
+    var interactionTick by remember { mutableIntStateOf(0) }
+    val autoHideSeconds = videoPlayerConfigData.videoInfoAutoHideSeconds
+    val firstButtonFocusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(show, interactionTick, autoHideSeconds) {
+        if (show && autoHideSeconds > 0) {
+            delay(autoHideSeconds * 1000L)
+            onHideInfo()
         }
     }
 
-    LaunchedEffect(Unit) {
-        setCloseInfoTimer()
+    LaunchedEffect(show) {
+        if (show) {
+            delay(50)
+            runCatching { firstButtonFocusRequester.requestFocus() }
+        }
     }
 
     Box(
@@ -111,9 +134,20 @@ fun ControllerVideoInfo(
             ControllerVideoInfoBottom(
                 seekData = videoPlayerSeekData,
                 stateData = videoPlayerStateData,
-                partTitle = videoPlayerVideoInfoData.partTitle,
+                configData = videoPlayerConfigData,
                 idleIcon = videoPlayerSeekThumbData.idleIcon,
-                movingIcon = videoPlayerSeekThumbData.movingIcon
+                movingIcon = videoPlayerSeekThumbData.movingIcon,
+                firstButtonFocusRequester = firstButtonFocusRequester,
+                onInteraction = { interactionTick++ },
+                onPlay = onPlay,
+                onPause = onPause,
+                onPlaySpeedChange = onPlaySpeedChange,
+                onOpenResolutionMenu = onOpenResolutionMenu,
+                onToggleSubscribeChannel = onToggleSubscribeChannel,
+                onTogglePlaylist = onTogglePlaylist,
+                onSubtitleChange = onSubtitleChange,
+                onDanmakuSwitchChange = onDanmakuSwitchChange,
+                onShare = onShare
             )
         }
     }
@@ -159,15 +193,31 @@ fun ControllerVideoInfoTop(
 @Composable
 fun ControllerVideoInfoBottom(
     modifier: Modifier = Modifier,
-    partTitle: String,
     seekData: VideoPlayerSeekData,
     stateData: VideoPlayerStateData,
+    configData: VideoPlayerConfigData = VideoPlayerConfigData(),
     idleIcon: String,
-    movingIcon: String
+    movingIcon: String,
+    firstButtonFocusRequester: FocusRequester = remember { FocusRequester() },
+    onInteraction: () -> Unit = {},
+    onPlay: () -> Unit = {},
+    onPause: () -> Unit = {},
+    onPlaySpeedChange: (Float) -> Unit = {},
+    onOpenResolutionMenu: () -> Unit = {},
+    onToggleSubscribeChannel: () -> Unit = {},
+    onTogglePlaylist: () -> Unit = {},
+    onSubtitleChange: (Subtitle) -> Unit = {},
+    onDanmakuSwitchChange: (List<DanmakuType>) -> Unit = {},
+    onShare: () -> Unit = {}
 ) {
+    val context = LocalContext.current
     var waving by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit, stateData.isPlaying) { waving = stateData.isPlaying }
+
+    val speedOptions = remember { listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f) }
+    val isSubtitleEnabled = configData.currentSubtitleId > 0L
+    val isDanmakuEnabled = configData.currentDanmakuEnabledList.isNotEmpty()
 
     Column(
         modifier = modifier
@@ -182,25 +232,131 @@ fun ControllerVideoInfoBottom(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp)
-                .focusable(false),
+                .padding(top = 12.dp, bottom = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.Bottom
+            verticalAlignment = Alignment.CenterVertically
         ) {
+            LazyRow(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 24.dp),
+                contentPadding = PaddingValues(horizontal = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                item {
+                    InfoActionButton(
+                        modifier = Modifier.focusRequester(firstButtonFocusRequester),
+                        text = if (stateData.isPlaying) "暫停" else "播放",
+                        isActive = !stateData.isPlaying,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            if (stateData.isPlaying) onPause() else onPlay()
+                        }
+                    )
+                }
+                item {
+                    val speedText = if (configData.currentVideoSpeed == 1.0f) "1.0x" else "${configData.currentVideoSpeed}x"
+                    InfoActionButton(
+                        text = "倍速 $speedText",
+                        isActive = configData.currentVideoSpeed != 1.0f,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            val idx = speedOptions.indexOfFirst { it == configData.currentVideoSpeed }
+                            val next = speedOptions[(idx + 1) % speedOptions.size]
+                            onPlaySpeedChange(next)
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = configData.currentResolution.getShortDisplayName(context),
+                        isActive = false,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            onOpenResolutionMenu()
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = if (configData.isChannelSubscribed) "已訂閱頻道" else "訂閱頻道",
+                        isActive = configData.isChannelSubscribed,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            onToggleSubscribeChannel()
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = if (configData.isInPlaylist) "已加播放清單" else "加入播放清單",
+                        isActive = configData.isInPlaylist,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            onTogglePlaylist()
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = if (isSubtitleEnabled) "字幕：開" else "字幕：關",
+                        isActive = isSubtitleEnabled,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            if (isSubtitleEnabled) {
+                                val offTrack = configData.availableSubtitleTracks.firstOrNull { it.id == -1L || it.id == 0L }
+                                if (offTrack != null) {
+                                    onSubtitleChange(offTrack)
+                                }
+                            } else {
+                                val firstTrack = configData.availableSubtitleTracks.firstOrNull { it.id > 0L }
+                                if (firstTrack != null) {
+                                    onSubtitleChange(firstTrack)
+                                } else {
+                                    "此影片沒有字幕".toast(context)
+                                }
+                            }
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = if (isDanmakuEnabled) "彈幕：開" else "彈幕：關",
+                        isActive = isDanmakuEnabled,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            if (isDanmakuEnabled) {
+                                onDanmakuSwitchChange(emptyList())
+                            } else {
+                                onDanmakuSwitchChange(DanmakuType.entries)
+                            }
+                        }
+                    )
+                }
+                item {
+                    InfoActionButton(
+                        text = "分享",
+                        isActive = false,
+                        onFocus = onInteraction,
+                        onClick = {
+                            onInteraction()
+                            onShare()
+                        }
+                    )
+                }
+            }
             Text(
                 modifier = Modifier
-                    .padding(horizontal = 28.dp)
-                    .fillMaxWidth(0.7f),
-                text = partTitle,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = (MaterialTheme.typography.displaySmall.fontSize.value - 10).sp
-                ),
-            )
-            Text(
-                modifier = Modifier.padding(top = 16.dp, bottom = 0.dp, end = 40.dp),
+                    .padding(start = 12.dp, end = 40.dp)
+                    .focusable(false),
                 text = "${seekData.position.formatHourMinSec()} / ${seekData.duration.formatHourMinSec()}",
                 color = Color.White
             )
@@ -216,6 +372,36 @@ fun ControllerVideoInfoBottom(
             idleIcon = idleIcon,
             movingIcon = movingIcon,
             playing = waving
+        )
+    }
+}
+
+@Composable
+private fun InfoActionButton(
+    modifier: Modifier = Modifier,
+    text: String,
+    isActive: Boolean,
+    onFocus: () -> Unit,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier.onFocusChanged {
+            if (it.hasFocus) onFocus()
+        },
+        onClick = onClick,
+        shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (isActive) Color(0xFF00A1D6).copy(alpha = 0.85f) else Color.White.copy(alpha = 0.2f),
+            contentColor = Color.White,
+            focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
+            focusedContentColor = MaterialTheme.colorScheme.inverseOnSurface
+        )
+    ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1
         )
     }
 }

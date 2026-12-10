@@ -1155,7 +1155,8 @@ private fun VideoPartButton(
     duration: Int,
     played: Int = 0,
     type: VideoPartType = VideoPartType.Part,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null
 ) {
     Surface(
         modifier = modifier,
@@ -1165,7 +1166,8 @@ private fun VideoPartButton(
             pressedContainerColor = MaterialTheme.colorScheme.inverseSurface
         ),
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
-        onClick = { onClick() }
+        onClick = { onClick() },
+        onLongClick = onLongClick
     ) {
         Box(
             modifier = Modifier
@@ -1308,9 +1310,11 @@ fun VideoUgcSeasonRow(
     onClickEp: (avid: Long, cid: Long) -> Unit,
     onClickEpPart: (episode: Episode, cid: Long) -> Unit
 ) {
+    val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     var showUgcListDialog by remember { mutableStateOf(false) }
+    var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     val titleColor = if (hasFocus) Color.White else Color.White.copy(alpha = 0.6f)
     val titleFontSize by animateFloatAsState(
         targetValue = if (hasFocus) 30f else 14f,
@@ -1354,7 +1358,8 @@ fun VideoUgcSeasonRow(
                     played = if (episode.cid == lastPlayedCid) lastPlayedTime else 0,
                     duration = episode.duration,
                     type = VideoPartType.Episode,
-                    onClick = { onClickEp(episode.aid, episode.cid) }
+                    onClick = { onClickEp(episode.aid, episode.cid) },
+                    onLongClick = { showCreatePlaylistDialog = true }
                 )
             }
         }
@@ -1380,6 +1385,40 @@ fun VideoUgcSeasonRow(
         title = "合集列表",
         onClick = onClickEp
     )
+
+    if (showCreatePlaylistDialog) {
+        TvAlertDialog(
+            onDismissRequest = { showCreatePlaylistDialog = false },
+            title = { Text(text = "建立播放清單") },
+            text = {
+                Text(text = "是否將合集「$title」（共 ${episodes.size} 部影片）建立為播放清單？")
+            },
+            confirmButton = {
+                OutlinedButton(
+                    onClick = {
+                        val playlistItems = episodes.map { ep ->
+                            dev.aaa1115910.bv.repository.PlaylistVideoItem(
+                                avid = ep.aid,
+                                title = ep.title,
+                                cover = ep.cover,
+                                time = ep.duration * 1000L
+                            )
+                        }
+                        LocalLibraryRepository.createPlaylistWithItems(title, playlistItems)
+                        "已建立播放清單：$title".toast(context)
+                        showCreatePlaylistDialog = false
+                    }
+                ) {
+                    Text(text = "建立")
+                }
+            },
+            dismissButton = {
+                OutlinedButton(onClick = { showCreatePlaylistDialog = false }) {
+                    Text(text = "取消")
+                }
+            }
+        )
+    }
 }
 
 @Composable

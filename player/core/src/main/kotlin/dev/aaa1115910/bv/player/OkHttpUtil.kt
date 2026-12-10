@@ -15,6 +15,9 @@ object OkHttpUtil {
     @Volatile
     var fixedUserAgent: String? = null
 
+    @Volatile
+    var last403Host: String? = null
+
     fun generateCustomSslOkHttpClient(context: Context): OkHttpClient {
         val certificateFactory = CertificateFactory.getInstance("X.509")
         val customCaMap = mapOf(
@@ -115,6 +118,9 @@ object OkHttpUtil {
                             "Retry #${idx + 1} on ${retryReq.url.host} -> code=${response.code}"
                         )
                         if (response.code != 403) break
+                    }
+                    if (response.code == 403) {
+                        last403Host = request.url.host
                     }
                 }
                 response

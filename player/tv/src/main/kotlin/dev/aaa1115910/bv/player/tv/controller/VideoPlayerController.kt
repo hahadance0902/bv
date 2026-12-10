@@ -83,6 +83,8 @@ fun VideoPlayerController(
     onPlayModeChange: (PlayMode) -> Unit,
     onShowTopLeftInfoChange: (Boolean) -> Unit = {},
     onShare: () -> Unit = {},
+    onToggleSubscribeChannel: () -> Unit = {},
+    onTogglePlaylist: () -> Unit = {},
 
     onRequestFocus: () -> Unit,
     content: @Composable BoxScope.() -> Unit
@@ -164,6 +166,24 @@ fun VideoPlayerController(
                     return@onPreviewKeyEvent false
                 }
 
+                if (showInfo) {
+                    if (listOf(
+                            Key.Back,
+                            Key.Menu,
+                            Key.ButtonB,
+                            Key.DirectionUp,
+                            Key.DirectionDown
+                        ).contains(it.key)
+                    ) {
+                        if (it.type == KeyEventType.KeyUp) {
+                            showInfo = false
+                            onRequestFocus()
+                        }
+                        return@onPreviewKeyEvent true
+                    }
+                    return@onPreviewKeyEvent false
+                }
+
                 if (showSeekController) {
                     if (listOf(
                             Key.Back,
@@ -205,6 +225,10 @@ fun VideoPlayerController(
 
                         logger.fInfo { "[${it.key}] short press" }
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                        if (videoPlayerConfigData.shortPressShowVideoInfo) {
+                            showInfo = true
+                            return@onPreviewKeyEvent true
+                        }
                         if (videoPlayer.isPlaying) onPause() else onPlay()
                         return@onPreviewKeyEvent false
                     }
@@ -226,14 +250,7 @@ fun VideoPlayerController(
                     Key.DirectionDown, Key.ButtonSelect -> {
                         if (it.type == KeyEventType.KeyDown) return@onPreviewKeyEvent true
                         logger.info { "[${it.key} press]" }
-                        showInfo = !showInfo
-                        if (showInfo) {
-                            hideVideoInfoTimer = countDownTimer(3000, 1000, "hideVideoInfoTimer") {
-                                showInfo = false
-                            }
-                        } else {
-                            hideVideoInfoTimer?.cancel()
-                        }
+                        showInfo = true
                         return@onPreviewKeyEvent true
                     }
 
@@ -339,7 +356,27 @@ fun VideoPlayerController(
         PlayStateTips()
         ControllerVideoInfo(
             show = showInfo,
-            onHideInfo = { showInfo = false }
+            onHideInfo = {
+                showInfo = false
+                onRequestFocus()
+            },
+            onPlay = onPlay,
+            onPause = onPause,
+            onPlaySpeedChange = onPlaySpeedChange,
+            onOpenResolutionMenu = {
+                showInfo = false
+                showMenuController = true
+                onRequestFocus()
+            },
+            onToggleSubscribeChannel = onToggleSubscribeChannel,
+            onTogglePlaylist = onTogglePlaylist,
+            onSubtitleChange = onSubtitleChange,
+            onDanmakuSwitchChange = onDanmakuSwitchChange,
+            onShare = {
+                showInfo = false
+                onRequestFocus()
+                onShare()
+            }
         )
         SeekController(
             show = showSeekController,

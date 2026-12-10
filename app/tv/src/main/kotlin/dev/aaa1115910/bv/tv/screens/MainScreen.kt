@@ -5,7 +5,8 @@ import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -33,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
@@ -262,7 +264,8 @@ fun MainScreen(
                             )
                             DrawerItem.Search -> SearchInputScreen(
                                 defaultFocusRequester = searchFocusRequester,
-                                focusInputTrigger = searchInputFocusTrigger
+                                focusInputTrigger = searchInputFocusTrigger,
+                                onBackToDrawer = { focusDrawerTrigger++ }
                             )
                             else -> {
                                 val ugcType = screen.ugcType
@@ -340,41 +343,47 @@ fun MainScreen(
         }
     }
 
-    if (hideDrawerWhenContentFocused || keepDrawerExpanded) {
-        val drawerWidth by animateDpAsState(
-            targetValue = if (hideDrawerWhenContentFocused && !isDrawerFocused) 0.dp else 192.dp,
-            label = "drawer hide width"
+    if (hideDrawerWhenContentFocused) {
+        val drawerProgress by animateFloatAsState(
+            targetValue = if (isDrawerFocused) 1f else 0f,
+            animationSpec = tween(durationMillis = 160),
+            label = "drawer slide progress"
         )
-        Row(
-            modifier = modifier.fillMaxSize()
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .clipToBounds()
         ) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                mainBodyLambda()
+            }
             Surface(
                 modifier = Modifier
-                    .then(
-                        if (hideDrawerWhenContentFocused) {
-                            Modifier
-                                .width(drawerWidth)
-                                .clipToBounds()
-                        } else {
-                            Modifier
-                        }
-                    )
-                    .fillMaxHeight(),
+                    .align(Alignment.CenterStart)
+                    .width(192.dp)
+                    .fillMaxHeight()
+                    .graphicsLayer {
+                        translationX = -size.width * (1f - drawerProgress)
+                        alpha = drawerProgress
+                    },
                 colors = SurfaceDefaults.colors(
                     containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
-                Box(
-                    modifier = if (hideDrawerWhenContentFocused) {
-                        Modifier
-                            .requiredWidth(192.dp)
-                            .fillMaxHeight()
-                    } else {
-                        Modifier.fillMaxHeight()
-                    }
-                ) {
-                    drawerContentLambda(true)
-                }
+                drawerContentLambda(true)
+            }
+        }
+    } else if (keepDrawerExpanded) {
+        Row(
+            modifier = modifier.fillMaxSize()
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxHeight(),
+                colors = SurfaceDefaults.colors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                drawerContentLambda(true)
             }
             Box(
                 modifier = Modifier

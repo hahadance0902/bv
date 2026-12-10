@@ -47,7 +47,11 @@ fun TvInterfaceSetting(
     val autoShowImeOnSearch by Prefs.autoShowImeOnSearchFlow.collectAsState(Prefs.autoShowImeOnSearch)
     val showSearchHotwords by Prefs.showSearchHotwordsFlow.collectAsState(Prefs.showSearchHotwords)
     val directPlayOnCardClick by Prefs.directPlayOnCardClickFlow.collectAsState(Prefs.directPlayOnCardClick)
+    val videoInfoAutoHideSeconds by Prefs.videoInfoAutoHideSecondsFlow.collectAsState(Prefs.videoInfoAutoHideSeconds)
+    val shortPressShowVideoInfo by Prefs.shortPressShowVideoInfoFlow.collectAsState(Prefs.shortPressShowVideoInfo)
     var showDrawerVisibilityDialog by remember { mutableStateOf(false) }
+
+    val autoHideOptions = listOf(3, 5, 8, 10, 15, 0)
 
     Box(modifier = modifier) {
         Column(
@@ -71,6 +75,26 @@ fun TvInterfaceSetting(
                         supportText = "播放影片時在左上方顯示半透明背景的影片資訊",
                         checked = showPlayerTopLeftInfo,
                         onCheckedChange = { Prefs.showPlayerTopLeftInfo = it }
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "短按確認鍵顯示影片資訊畫面",
+                        supportText = "開啟後，播放影片時短按確認鍵將改為顯示影片資訊與操作按鈕畫面，而非直接暫停/播放",
+                        checked = shortPressShowVideoInfo,
+                        onCheckedChange = { Prefs.shortPressShowVideoInfo = it }
+                    )
+                }
+                item {
+                    val currentLabel = if (videoInfoAutoHideSeconds <= 0) "不自動隱藏" else "${videoInfoAutoHideSeconds} 秒"
+                    SettingListItem(
+                        title = "影片資訊畫面自動隱藏時間（$currentLabel）",
+                        supportText = "點擊可切換影片資訊畫面的自動隱藏秒數",
+                        onClick = {
+                            val idx = autoHideOptions.indexOf(videoInfoAutoHideSeconds)
+                            val next = autoHideOptions[(idx + 1) % autoHideOptions.size]
+                            Prefs.videoInfoAutoHideSeconds = next
+                        }
                     )
                 }
                 item {
@@ -157,7 +181,10 @@ private fun DrawerVisibilityDialog(
 
     val context = LocalContext.current
     val focusRequester = remember { FocusRequester() }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     LaunchedEffect(Unit) {
+        listState.scrollToItem(0)
+        kotlinx.coroutines.delay(50)
         runCatching { focusRequester.requestFocus() }
     }
 
@@ -192,6 +219,7 @@ private fun DrawerVisibilityDialog(
         title = { Text(text = "左側工具列顯示項目") },
         text = {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 340.dp),

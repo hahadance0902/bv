@@ -90,6 +90,10 @@ data class VideoPlayerConfigData(
     val currentPlayMode: PlayMode = PlayMode.Sequential,
     val incognitoMode: Boolean = false,
     val showTopLeftInfo: Boolean = true,
+    val videoInfoAutoHideSeconds: Int = 5,
+    val shortPressShowVideoInfo: Boolean = false,
+    val isChannelSubscribed: Boolean = false,
+    val isInPlaylist: Boolean = false,
 )
 
 data class VideoPlayerDanmakuMasksData(

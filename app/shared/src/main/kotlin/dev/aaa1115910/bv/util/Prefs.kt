@@ -525,6 +525,26 @@ object Prefs {
         }
     val directPlayOnCardClickFlow: Flow<Boolean>
         get() = dsm.getPreferenceFlow(PrefKeys.prefDirectPlayOnCardClickRequest)
+
+    var videoInfoAutoHideSeconds: Int
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefVideoInfoAutoHideSecondsRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefVideoInfoAutoHideSecondsKey, value)
+        }
+    val videoInfoAutoHideSecondsFlow: Flow<Int>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefVideoInfoAutoHideSecondsRequest)
+
+    var shortPressShowVideoInfo: Boolean
+        get() = runBlocking {
+            dsm.getPreferenceFlow(PrefKeys.prefShortPressShowVideoInfoRequest).first()
+        }
+        set(value) = runBlocking {
+            dsm.editPreference(PrefKeys.prefShortPressShowVideoInfoKey, value)
+        }
+    val shortPressShowVideoInfoFlow: Flow<Boolean>
+        get() = dsm.getPreferenceFlow(PrefKeys.prefShortPressShowVideoInfoRequest)
 }
 
 object PrefKeys {
@@ -593,6 +613,8 @@ object PrefKeys {
     val prefVisibleUgcDrawerTypesKey = stringPreferencesKey("tv_drawer_ugc_visible_types")
     val prefShowDrawerSubscriptionsKey = booleanPreferencesKey("tv_show_drawer_subscriptions")
     val prefDirectPlayOnCardClickKey = booleanPreferencesKey("tv_direct_play_on_card_click")
+    val prefVideoInfoAutoHideSecondsKey = intPreferencesKey("tv_video_info_auto_hide_seconds")
+    val prefShortPressShowVideoInfoKey = booleanPreferencesKey("tv_short_press_show_video_info")
 
     val prefIsLoginRequest = PreferenceRequest(prefIsLoginKey, false)
     val prefUidRequest = PreferenceRequest(prefUidKey, 0)
@@ -657,7 +679,7 @@ object PrefKeys {
     val prefShowDrawerWatchHistoryRequest = PreferenceRequest(prefShowDrawerWatchHistoryKey, true)
     val prefShowDrawerPlaylistRequest = PreferenceRequest(prefShowDrawerPlaylistKey, true)
     val prefShowDrawerSearchRequest = PreferenceRequest(prefShowDrawerSearchKey, true)
-    val prefShowDrawerUgcRequest = PreferenceRequest(prefShowDrawerUgcKey, true)
+    val prefShowDrawerUgcRequest = PreferenceRequest(prefShowDrawerUgcKey, false)
     val prefShowDrawerPgcRequest = PreferenceRequest(prefShowDrawerPgcKey, false)
     val prefDoubleBackExitOnDrawerRequest = PreferenceRequest(prefDoubleBackExitOnDrawerKey, true)
     val prefShowDrawerPopularRequest = PreferenceRequest(prefShowDrawerPopularKey, false)
@@ -670,7 +692,9 @@ object PrefKeys {
     val prefHideDrawerWhenContentFocusedRequest = PreferenceRequest(prefHideDrawerWhenContentFocusedKey, false)
     val prefFallbackBackupCdnOn403Request = PreferenceRequest(prefFallbackBackupCdnOn403Key, true)
     val prefUseConsistentUserAgentRequest = PreferenceRequest(prefUseConsistentUserAgentKey, true)
-    val prefVisibleUgcDrawerTypesRequest = PreferenceRequest(prefVisibleUgcDrawerTypesKey, "")
+    val prefVisibleUgcDrawerTypesRequest = PreferenceRequest(prefVisibleUgcDrawerTypesKey, "Douga")
     val prefShowDrawerSubscriptionsRequest = PreferenceRequest(prefShowDrawerSubscriptionsKey, true)
     val prefDirectPlayOnCardClickRequest = PreferenceRequest(prefDirectPlayOnCardClickKey, false)
+    val prefVideoInfoAutoHideSecondsRequest = PreferenceRequest(prefVideoInfoAutoHideSecondsKey, 5)
+    val prefShortPressShowVideoInfoRequest = PreferenceRequest(prefShortPressShowVideoInfoKey, false)
 }

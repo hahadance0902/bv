@@ -77,6 +77,7 @@ class VideoPlayerV3ViewModel(
     private var currentAudioUrls: List<String> = emptyList()
     private var currentVideoUrlIndex = 0
     private var currentAudioUrlIndex = 0
+    private val failed403Hosts = mutableSetOf<String>()
     var danmakuData = mutableStateListOf<DanmakuItemData>()
     val danmakuMasks = mutableStateListOf<DanmakuMaskSegment>()
     var videoShot: VideoShot? by mutableStateOf(null)
@@ -424,6 +425,8 @@ class VideoPlayerV3ViewModel(
         currentAudioUrls = (listOfNotNull(audioUrl) + audioUrls.filterNotNull()).distinct()
         currentVideoUrlIndex = 0
         currentAudioUrlIndex = 0
+        failed403Hosts.clear()
+        dev.aaa1115910.bv.player.OkHttpUtil.last403Host = null
 
         logger.fInfo { "Select audio: $audioItem" }
         addLogs("音频编码：${(Audio.fromCode(audioItem?.codecId ?: 0))?.getDisplayName(BVApp.context) ?: "無"}")
@@ -452,26 +455,49 @@ class VideoPlayerV3ViewModel(
         val currentVideoHost = currentVideoUrl?.let { runCatching { URI(it).host }.getOrNull() }
         val currentAudioHost = currentAudioUrl?.let { runCatching { URI(it).host }.getOrNull() }
 
-        val videoHostMatched = currentVideoHost != null && errorDetail.contains(currentVideoHost)
-        val audioHostMatched = currentAudioHost != null && errorDetail.contains(currentAudioHost)
+        dev.aaa1115910.bv.player.OkHttpUtil.last403Host?.let { host ->
+            failed403Hosts.add(host)
+        }
+        dev.aaa1115910.bv.player.OkHttpUtil.last403Host = null
+
+        val videoHostMatched = currentVideoHost != null &&
+            (currentVideoHost in failed403Hosts || errorDetail.contains(currentVideoHost))
+        val audioHostMatched = currentAudioHost != null &&
+            (currentAudioHost in failed403Hosts || errorDetail.contains(currentAudioHost))
+
+        fun nextNonFailedIndex(urls: List<String>, startIndex: Int): Int? {
+            for (i in (startIndex + 1) until urls.size) {
+                val host = runCatching { URI(urls[i]).host }.getOrNull()
+                if (host == null || host !in failed403Hosts) return i
+            }
+            return if (startIndex + 1 < urls.size) startIndex + 1 else null
+        }
 
         var switched = false
-        if (audioHostMatched && hasNextAudio) {
-            currentAudioUrlIndex++
-            switched = true
-        }
         if (videoHostMatched && hasNextVideo) {
-            currentVideoUrlIndex++
-            switched = true
-        }
-        if (!switched) {
-            if (hasNextAudio) {
-                currentAudioUrlIndex++
+            nextNonFailedIndex(currentVideoUrls, currentVideoUrlIndex)?.let {
+                currentVideoUrlIndex = it
                 switched = true
             }
-            if (hasNextVideo) {
-                currentVideoUrlIndex++
+        }
+        if (audioHostMatched && hasNextAudio) {
+            nextNonFailedIndex(currentAudioUrls, currentAudioUrlIndex)?.let {
+                currentAudioUrlIndex = it
                 switched = true
+            }
+        }
+        if (!switched) {
+            if (hasNextVideo) {
+                nextNonFailedIndex(currentVideoUrls, currentVideoUrlIndex)?.let {
+                    currentVideoUrlIndex = it
+                    switched = true
+                }
+            }
+            if (!switched && hasNextAudio) {
+                nextNonFailedIndex(currentAudioUrls, currentAudioUrlIndex)?.let {
+                    currentAudioUrlIndex = it
+                    switched = true
+                }
             }
         }
         if (!switched) return false
